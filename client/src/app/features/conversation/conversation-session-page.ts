@@ -19,9 +19,9 @@ const SPEAKER_TONES = 4;
 
 /** What the turn-taking cue says in each phase. */
 const TURN_CUES: Record<TurnPhase, { title: string; note: string }> = {
-  speak: { title: 'Speak', note: 'Your turn - whoever answers next.' },
-  talking: { title: 'Listening…', note: 'Let them finish before you answer.' },
-  wait: { title: 'Wait…', note: 'A short pause between turns.' },
+  speak: { title: 'Your turn', note: 'Anyone can start talking.' },
+  talking: { title: 'Speaking…', note: 'Go on - the others wait for their turn.' },
+  wait: { title: 'Wait…', note: 'A short pause before the next answer.' },
 };
 
 /**
