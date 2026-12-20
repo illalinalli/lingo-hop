@@ -125,6 +125,44 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                     b.ToTable("decks", "lingohop");
                 });
 
+            modelBuilder.Entity("LingoHop.Domain.Friends.Friendship", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AddresseeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("addressee_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddresseeId")
+                        .HasDatabaseName("ix_friendships_addressee_id");
+
+                    b.HasIndex("RequesterId", "AddresseeId")
+                        .HasDatabaseName("ix_friendships_requester_id_addressee_id");
+
+                    b.ToTable("friendships", "lingohop", t =>
+                        {
+                            t.HasCheckConstraint("ck_friendships_distinct_users", "requester_id <> addressee_id");
+                        });
+                });
+
             modelBuilder.Entity("LingoHop.Domain.Study.SessionCard", b =>
                 {
                     b.Property<Guid>("Id")
@@ -224,6 +262,11 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("experience");
 
+                    b.Property<string>("InviteCode")
+                        .HasMaxLength(22)
+                        .HasColumnType("character varying(22)")
+                        .HasColumnName("invite_code");
+
                     b.Property<long>("TelegramId")
                         .HasColumnType("bigint")
                         .HasColumnName("telegram_id");
@@ -290,6 +333,10 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_users_invite_code");
+
                     b.HasIndex("TelegramId")
                         .IsUnique()
                         .HasDatabaseName("ix_users_telegram_id");
@@ -311,6 +358,21 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                     b.HasOne("LingoHop.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Friends.Friendship", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AddresseeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LingoHop.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

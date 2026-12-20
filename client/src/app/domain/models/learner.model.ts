@@ -7,6 +7,7 @@ export interface LearnerProfile {
   readonly telegramId: number;
   readonly displayName: string;
   readonly firstName: string;
+  readonly lastName?: string;
   readonly username?: string;
   readonly languageCode?: string;
 

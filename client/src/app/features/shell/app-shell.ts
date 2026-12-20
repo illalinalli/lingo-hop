@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { AcceptFriendInviteUseCase } from '../../application/friends/accept-friend-invite.use-case';
+import { ToastService } from '../../core/notifications/toast.service';
+import { LearnerStore } from '../../core/state/learner.store';
 import { TelegramService } from '../../core/telegram/telegram.service';
 import { ToastHost } from '../../shared/ui/toast-host/toast-host';
 import { ShellStore } from './state/shell.store';
@@ -27,6 +38,8 @@ export class AppShell {
   private readonly router = inject(Router);
   private readonly telegram = inject(TelegramService);
   private readonly shell = inject(ShellStore);
+  private readonly toasts = inject(ToastService);
+  private readonly acceptFriendInvite = inject(AcceptFriendInviteUseCase);
 
   protected readonly title = this.shell.title;
   protected readonly canGoBack = this.shell.canGoBack;
@@ -34,6 +47,7 @@ export class AppShell {
   protected readonly tabs: readonly NavTab[] = [
     { path: '/', label: 'Home', icon: '🏠' },
     { path: '/decks', label: 'Decks', icon: '🗂️' },
+    { path: '/friends', label: 'Friends', icon: '👥' },
     { path: '/profile', label: 'Profile', icon: '📈' },
   ];
 
@@ -52,6 +66,9 @@ export class AppShell {
     if (url.startsWith('/decks')) {
       return '/decks';
     }
+    if (url.startsWith('/friends')) {
+      return '/friends';
+    }
     if (url.startsWith('/profile')) {
       return '/profile';
     }
@@ -65,6 +82,29 @@ export class AppShell {
     this.telegram.showBackButton(this.onTelegramBack);
 
     inject(DestroyRef).onDestroy(() => this.telegram.hideBackButton(this.onTelegramBack));
+
+    // Opened from a friend's invite link: befriend them once the learner exists. Waiting for the
+    // profile matters for brand-new learners, whose first request is what registers them.
+    const learner = inject(LearnerStore);
+    const inviteWatcher = effect(() => {
+      if (learner.isLoaded()) {
+        inviteWatcher.destroy();
+        void untracked(() => this.acceptInvite());
+      }
+    });
+  }
+
+  private async acceptInvite(): Promise<void> {
+    try {
+      const friend = await this.acceptFriendInvite.execute();
+      if (friend) {
+        this.telegram.notify('success');
+        this.toasts.success(`You and ${friend.user.firstName} are now friends 🎉`);
+        await this.router.navigateByUrl('/friends');
+      }
+    } catch {
+      // Reported by the HTTP error interceptor (for example, opening your own link).
+    }
   }
 
   protected async goBack(): Promise<void> {

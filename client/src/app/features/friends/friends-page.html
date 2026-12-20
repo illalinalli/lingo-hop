@@ -1,0 +1,177 @@
+<section class="invite">
+  <div class="invite-text">
+    <h2 class="invite-title">Learn together</h2>
+    <p class="invite-message">Send your link in Telegram - whoever opens it becomes your friend here.</p>
+  </div>
+  <button type="button" class="invite-button" [disabled]="store.isInviting()" (click)="invite()">
+    {{ store.isInviting() ? 'Opening…' : 'Invite to LingoHop' }}
+  </button>
+  <button
+    type="button"
+    class="invite-reset"
+    [class.armed]="armedReset()"
+    [disabled]="store.isInviting()"
+    (click)="resetInvite()"
+  >
+    {{ armedReset() ? 'Tap again - old links will stop working' : 'Reset my invite link' }}
+  </button>
+</section>
+
+<div class="search" role="search">
+  <span class="search-icon" aria-hidden="true">🔎</span>
+  <input
+    class="search-input"
+    type="search"
+    inputmode="search"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder="@username, Telegram id or name"
+    aria-label="Search learners"
+    [value]="store.query()"
+    (input)="onQuery($event)"
+  />
+  @if (store.query()) {
+    <button type="button" class="search-clear" aria-label="Clear search" (click)="clear()">✕</button>
+  }
+</div>
+
+@if (store.queryTooShort()) {
+  <p class="hint">Type at least 3 characters.</p>
+}
+
+@if (store.showResults()) {
+  <section class="section" aria-label="Search results" aria-live="polite">
+    @if (store.isSearching() && store.results().length === 0) {
+      <lh-spinner label="Searching" />
+    } @else if (store.nobodyFound()) {
+      <p class="hint">Nobody here by that name yet - invite them with your link.</p>
+    } @else {
+      <div class="list">
+        @for (result of store.results(); track result.user.id) {
+          <lh-person-row [user]="result.user">
+            @switch (result.relation) {
+              @case ('None') {
+                <button
+                  type="button"
+                  class="btn primary"
+                  [disabled]="store.isBusy(result.user.id)"
+                  (click)="add(result)"
+                >
+                  Add
+                </button>
+              }
+              @case ('RequestReceived') {
+                <button
+                  type="button"
+                  class="btn primary"
+                  [disabled]="!result.friendshipId || store.isBusy(result.friendshipId)"
+                  (click)="acceptFromSearch(result)"
+                >
+                  Accept
+                </button>
+              }
+              @case ('RequestSent') {
+                <span class="tag">Sent</span>
+              }
+              @case ('Friend') {
+                <span class="tag friend">Friends ✓</span>
+              }
+            }
+          </lh-person-row>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (store.isLoading()) {
+  <lh-spinner label="Loading friends" />
+} @else {
+  @if (store.incomingRequests().length > 0) {
+    <section class="section">
+      <h2 class="section-title">
+        Friend requests <span class="count">{{ store.incomingRequests().length }}</span>
+      </h2>
+      <div class="list">
+        @for (request of store.incomingRequests(); track request.id) {
+          <lh-person-row [user]="request.user" note="wants to be friends">
+            <button
+              type="button"
+              class="btn primary"
+              [disabled]="store.isBusy(request.id)"
+              (click)="accept(request)"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="store.isBusy(request.id)"
+              [attr.aria-label]="'Decline ' + request.user.displayName"
+              (click)="decline(request)"
+            >
+              Decline
+            </button>
+          </lh-person-row>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="section">
+    <h2 class="section-title">
+      Your friends
+      @if (store.friends().length > 0) {
+        <span class="count">{{ store.friends().length }}</span>
+      }
+    </h2>
+
+    @if (store.friends().length === 0) {
+      <div class="empty">
+        <div class="empty-icon" aria-hidden="true">🐰</div>
+        <p class="empty-text">
+          @if (store.hasNoFriendsYet()) {
+            No friends yet. Search for someone above or send them your invite link.
+          } @else {
+            No friends yet - your requests are on their way.
+          }
+        </p>
+      </div>
+    } @else {
+      <div class="list">
+        @for (friend of store.friends(); track friend.friendshipId) {
+          <lh-person-row [user]="friend.user">
+            <button
+              type="button"
+              class="btn"
+              [class.danger]="armedRemoval() === friend.user.id"
+              [disabled]="store.isBusy(friend.user.id)"
+              [attr.aria-label]="
+                armedRemoval() === friend.user.id
+                  ? 'Tap again to remove ' + friend.user.displayName
+                  : 'Remove ' + friend.user.displayName
+              "
+              (click)="remove(friend)"
+            >
+              {{ armedRemoval() === friend.user.id ? 'Remove?' : 'Remove' }}
+            </button>
+          </lh-person-row>
+        }
+      </div>
+    }
+  </section>
+
+  @if (store.outgoingRequests().length > 0) {
+    <section class="section">
+      <h2 class="section-title">Waiting for an answer</h2>
+      <div class="list">
+        @for (request of store.outgoingRequests(); track request.id) {
+          <lh-person-row [user]="request.user">
+            <span class="tag">Sent</span>
+          </lh-person-row>
+        }
+      </div>
+    </section>
+  }
+}

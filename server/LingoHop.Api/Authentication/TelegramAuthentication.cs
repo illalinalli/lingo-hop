@@ -21,6 +21,12 @@ public static class TelegramAuthentication
     /// </summary>
     public const string DevelopmentUserHeader = "X-Dev-Telegram-Id";
 
+    /// <summary>
+    /// Development-only stand-in for the signed <c>start_param</c>, so invite links can be
+    /// exercised without a bot.
+    /// </summary>
+    public const string DevelopmentStartParamHeader = "X-Dev-Start-Param";
+
     /// <summary>Claim holding the numeric Telegram user id.</summary>
     public const string TelegramIdClaim = "telegram:id";
 
@@ -31,4 +37,7 @@ public static class TelegramAuthentication
     public const string UsernameClaim = "telegram:username";
 
     public const string LanguageCodeClaim = "telegram:language_code";
+
+    /// <summary>The <c>startapp</c> value of the link the mini app was opened from.</summary>
+    public const string StartParamClaim = "telegram:start_param";
 }

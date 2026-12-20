@@ -11,6 +11,16 @@ export function apiRoutes() {
   return {
     me: `${base}/api/users/me`,
     dailyGoal: `${base}/api/users/me/daily-goal`,
+    userSearch: `${base}/api/users/search`,
+
+    friends: `${base}/api/friends`,
+    friend: (userId: string) => `${base}/api/friends/${userId}`,
+    friendRequests: `${base}/api/friends/requests`,
+    friendRequestAccept: (requestId: string) => `${base}/api/friends/requests/${requestId}/accept`,
+    friendRequestDecline: (requestId: string) => `${base}/api/friends/requests/${requestId}/decline`,
+    friendInvite: `${base}/api/friends/invite`,
+    friendInviteAccept: `${base}/api/friends/invite/accept`,
+    friendInviteRegenerate: `${base}/api/friends/invite/regenerate`,
 
     decks: `${base}/api/decks`,
     deck: (deckId: string) => `${base}/api/decks/${deckId}`,

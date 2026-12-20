@@ -35,5 +35,11 @@ public sealed class TelegramOptions
     /// <summary>Display name used by the development fallback.</summary>
     public string DevelopmentUserFirstName { get; set; } = "Dev";
 
+    /// <summary>
+    /// Direct link to the mini app as set up in @BotFather, e.g. <c>https://t.me/lingohop_bot/app</c>.
+    /// Invite links are built from it; leave empty to disable them.
+    /// </summary>
+    public string MiniAppUrl { get; set; } = string.Empty;
+
     public bool HasBotToken => !string.IsNullOrWhiteSpace(BotToken);
 }

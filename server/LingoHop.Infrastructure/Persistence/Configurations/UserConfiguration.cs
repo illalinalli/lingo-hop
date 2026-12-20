@@ -62,6 +62,17 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.DailyGoalCards).HasColumnName("daily_goal_cards");
         builder.Property(user => user.CreatedAtUtc).HasColumnName("created_at_utc");
 
+        builder.Property(user => user.InviteCode)
+            .HasColumnName("invite_code")
+            .HasMaxLength(InviteCode.Length)
+            .HasConversion(code => code!.Value, value => InviteCode.Create(value));
+
+        // Invite links are resolved by code. Users who never shared a link have NULL, which a
+        // PostgreSQL unique index allows any number of times.
+        builder.HasIndex(user => user.InviteCode)
+            .IsUnique()
+            .HasDatabaseName("ux_users_invite_code");
+
         builder.Ignore(user => user.DomainEvents);
     }
 }
