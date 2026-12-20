@@ -11,10 +11,18 @@ import { PersonRow } from '../friends/ui/person-row/person-row';
 import { ShellStore } from '../shell/state/shell.store';
 import { STATUS_LABELS, loadLearnerIfNeeded } from './conversation-status';
 import { AudioRecorder } from './state/audio-recorder';
+import { TurnPhase } from './state/turn-cue';
 import { ConversationSessionStore } from './state/conversation-session.store';
 
 /** Speaker colours; a fifth speaker reuses the first. */
 const SPEAKER_TONES = 4;
+
+/** What the turn-taking cue says in each phase. */
+const TURN_CUES: Record<TurnPhase, { title: string; note: string }> = {
+  speak: { title: 'Speak', note: 'Your turn - whoever answers next.' },
+  talking: { title: 'Listening…', note: 'Let them finish before you answer.' },
+  wait: { title: 'Wait…', note: 'A short pause between turns.' },
+};
 
 /**
  * One conversation: who is in it, recording and sending the audio, and the transcript
@@ -40,6 +48,7 @@ export default class ConversationSessionPage {
   protected readonly recorder = inject(AudioRecorder);
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly formatDuration = formatDuration;
+  protected readonly turnCues = TURN_CUES;
 
   protected readonly myId = computed(() => this.learner.profile()?.id);
 
@@ -54,6 +63,16 @@ export default class ConversationSessionPage {
 
     effect(() => {
       void this.store.load(this.sessionId());
+    });
+
+    // A light tap when the floor is free again, so nobody has to watch the screen.
+    let previousPhase: TurnPhase | null = null;
+    effect(() => {
+      const phase = this.recorder.turnPhase();
+      if (phase === 'speak' && previousPhase === 'wait') {
+        this.telegram.tap();
+      }
+      previousPhase = phase;
     });
   }
 
