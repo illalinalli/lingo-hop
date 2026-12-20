@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { LoadLearnerProfileUseCase } from '../../application/learner/load-learner-profile.use-case';
 import { LearnerStore } from '../../core/state/learner.store';
@@ -11,6 +20,7 @@ import { PersonRow } from '../friends/ui/person-row/person-row';
 import { ShellStore } from '../shell/state/shell.store';
 import { STATUS_LABELS, loadLearnerIfNeeded } from './conversation-status';
 import { AudioRecorder } from './state/audio-recorder';
+import { LiveTranscriber } from './state/live-transcriber';
 import { TurnPhase } from './state/turn-cue';
 import { ConversationSessionStore } from './state/conversation-session.store';
 
@@ -25,14 +35,14 @@ const TURN_CUES: Record<TurnPhase, { title: string; note: string }> = {
 };
 
 /**
- * One conversation: who is in it, recording and sending the audio, and the transcript
- * split by speaker.
+ * One conversation: who is in it, recording and sending the audio - or transcribing it live -
+ * and the transcript split by speaker.
  */
 @Component({
   selector: 'lh-conversation-session-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, EmptyState, PersonRow, Spinner],
-  providers: [ConversationSessionStore, AudioRecorder],
+  providers: [ConversationSessionStore, AudioRecorder, LiveTranscriber],
   templateUrl: './conversation-session-page.html',
   styleUrls: ['./conversation-pages.scss', './conversation-session-page.scss'],
 })
@@ -46,6 +56,8 @@ export default class ConversationSessionPage {
 
   protected readonly store = inject(ConversationSessionStore);
   protected readonly recorder = inject(AudioRecorder);
+  protected readonly live = inject(LiveTranscriber);
+  private readonly liveEnd = viewChild<ElementRef<HTMLElement>>('liveEnd');
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly formatDuration = formatDuration;
   protected readonly turnCues = TURN_CUES;
@@ -74,11 +86,46 @@ export default class ConversationSessionPage {
       }
       previousPhase = phase;
     });
+
+    // Keep the newest live line in view while people talk.
+    effect(() => {
+      this.live.utterances();
+      this.live.interim();
+      const end = this.liveEnd()?.nativeElement;
+      if (end) {
+        requestAnimationFrame(() => end.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+      }
+    });
   }
 
-  protected toneOf(speakerLabel: string): string {
-    const index = this.store.speakers().indexOf(speakerLabel);
+  protected toneOf(speakerLabel: string, speakers: readonly string[]): string {
+    const index = speakers.indexOf(speakerLabel);
     return `tone-${Math.max(0, index) % SPEAKER_TONES}`;
+  }
+
+  protected async goLive(): Promise<void> {
+    this.telegram.tap();
+    this.recorder.discard();
+    // Started before anything else is awaited, while the tap still counts as a gesture.
+    const started = this.live.start(this.sessionId(), () => {
+      this.telegram.notify('error');
+      void this.store.setStreamingLive(false);
+    });
+    void this.store.setStreamingLive(true);
+    await started;
+
+    if (!this.live.isActive()) {
+      // Refused or no microphone: the reason is shown; pick up whatever state the session is in.
+      this.telegram.notify('error');
+      await this.store.setStreamingLive(false);
+    }
+  }
+
+  protected async stopLive(): Promise<void> {
+    this.telegram.tap();
+    const saved = await this.live.stop();
+    this.telegram.notify(saved ? 'success' : 'error');
+    await this.store.setStreamingLive(false);
   }
 
   protected async record(): Promise<void> {

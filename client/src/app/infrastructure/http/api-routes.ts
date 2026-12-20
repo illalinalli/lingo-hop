@@ -25,6 +25,8 @@ export function apiRoutes() {
     conversations: `${base}/api/conversations`,
     conversation: (sessionId: string) => `${base}/api/conversations/${sessionId}`,
     conversationAudio: (sessionId: string) => `${base}/api/conversations/${sessionId}/audio`,
+    liveConversationHub: (sessionId: string) =>
+      `${base}/hubs/live-conversation?sessionId=${encodeURIComponent(sessionId)}`,
 
     decks: `${base}/api/decks`,
     deck: (deckId: string) => `${base}/api/decks/${deckId}`,

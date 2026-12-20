@@ -1,7 +1,10 @@
 import { UserSummary } from './friend.model';
 
-/** Where a conversation practice stands. `Failed` can be retried by uploading again. */
-export type ConversationStatus = 'Open' | 'Processing' | 'Ready' | 'Failed';
+/**
+ * Where a conversation practice stands. `Failed` can be retried by uploading again; `Live`
+ * means someone is transcribing it live right now.
+ */
+export type ConversationStatus = 'Open' | 'Processing' | 'Live' | 'Ready' | 'Failed';
 
 export interface ConversationParticipant {
   readonly user: UserSummary;
@@ -53,6 +56,27 @@ export const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
 /** A recording can be sent before the first one, and again after a failure. */
 export function canAcceptRecording(status: ConversationStatus): boolean {
   return status === 'Open' || status === 'Failed';
+}
+
+/**
+ * Live transcription can start before anything was recorded, after a failed upload, and to
+ * pick up a live stream that was cut off (the API refuses while someone else is streaming).
+ */
+export function canGoLive(status: ConversationStatus): boolean {
+  return canAcceptRecording(status) || status === 'Live';
+}
+
+/** The utterance being spoken in a live conversation, as recognised so far. */
+export interface LiveInterim {
+  readonly speaker: number;
+  readonly speakerLabel: string;
+  /** Empty when nobody is speaking. */
+  readonly text: string;
+}
+
+/** A finished utterance of a live conversation, already saved to the transcript. */
+export interface LiveUtterance extends TranscriptSegment {
+  readonly speaker: number;
 }
 
 /** Merges back-to-back segments by the same speaker into turns, keeping spoken order. */

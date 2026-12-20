@@ -85,6 +85,16 @@ public sealed class ConversationSession : AggregateRoot
         return session;
     }
 
+    /// <summary>
+    /// Whether live transcription can start: before anything was recorded, after a failed
+    /// upload, or to pick up a live stream that was cut off. That nobody else is streaming it
+    /// at the moment is for the caller to know.
+    /// </summary>
+    public bool CanStartLive => CanAcceptRecording || Status == ConversationSessionStatus.Live;
+
+    /// <summary>Where the transcript so far ends, in milliseconds; 0 when it is empty.</summary>
+    public int TranscriptEndMs => _segments.Count == 0 ? 0 : _segments.Max(segment => segment.EndMs);
+
     public bool HasParticipant(Guid userId) => _participants.Any(participant => participant.UserId == userId);
 
     public bool IsOwnedBy(Guid userId) => OwnerUserId == userId;
@@ -121,6 +131,52 @@ public sealed class ConversationSession : AggregateRoot
         }
 
         Status = ConversationSessionStatus.Ready;
+    }
+
+    /// <summary>
+    /// Live transcription starts. A stream that was cut off is continued: what it already
+    /// transcribed is kept, and new utterances are added after it.
+    /// </summary>
+    public void StartLive()
+    {
+        DomainException.Require(
+            CanStartLive,
+            Status == ConversationSessionStatus.Ready
+                ? "This conversation already has a transcript."
+                : "This conversation's recording is already being transcribed.");
+
+        Status = ConversationSessionStatus.Live;
+    }
+
+    /// <summary>Adds one final utterance of the live stream to the transcript.</summary>
+    public TranscriptSegment AddLiveUtterance(TranscriptLine line)
+    {
+        DomainException.Require(
+            Status == ConversationSessionStatus.Live,
+            "Only a conversation being transcribed live can receive live utterances.");
+
+        var segment = new TranscriptSegment(
+            Guid.CreateVersion7(),
+            Id,
+            line.SpeakerLabel,
+            line.Text,
+            line.StartMs,
+            line.EndMs);
+        _segments.Add(segment);
+        return segment;
+    }
+
+    /// <summary>
+    /// The live stream stopped. With anything said the transcript is ready; with nothing, the
+    /// conversation is open again, so tapping Live and then Stop does not use it up.
+    /// </summary>
+    public void EndLive()
+    {
+        DomainException.Require(
+            Status == ConversationSessionStatus.Live,
+            "Only a conversation being transcribed live can stop being live.");
+
+        Status = _segments.Count > 0 ? ConversationSessionStatus.Ready : ConversationSessionStatus.Open;
     }
 
     /// <summary>Transcription did not work out; the recording can be sent again.</summary>

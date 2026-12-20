@@ -75,6 +75,9 @@ public static class DependencyInjection
             http.Timeout = deepgram.Timeout;
         });
 
+        // Each stream opens its own WebSocket; the service itself holds no connection.
+        services.AddSingleton<ILiveTranscriptionService, DeepgramLiveTranscriptionService>();
+
         return services;
     }
 }

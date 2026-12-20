@@ -8,6 +8,7 @@ import { ToastService } from '../../../core/notifications/toast.service';
 import {
   Conversation,
   canAcceptRecording,
+  canGoLive,
   groupBySpeaker,
   speakersOf,
 } from '../../../domain/models/conversation.model';
@@ -30,6 +31,8 @@ export class ConversationSessionStore {
 
   private sessionId: string | undefined;
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
+  /** This page is streaming live itself, so there is nothing to poll for. */
+  private streamingLive = false;
 
   readonly conversation = this.conversationState.asReadonly();
   readonly isLoading = this.loadingState.asReadonly();
@@ -40,6 +43,10 @@ export class ConversationSessionStore {
   readonly canRecord = computed(() => {
     const status = this.status();
     return !!status && canAcceptRecording(status) && !this.uploadingState();
+  });
+  readonly canGoLive = computed(() => {
+    const status = this.status();
+    return !!status && canGoLive(status) && !this.uploadingState();
   });
   readonly turns = computed(() => groupBySpeaker(this.conversationState()?.segments ?? []));
   readonly speakers = computed(() => speakersOf(this.conversationState()?.segments ?? []));
@@ -97,6 +104,18 @@ export class ConversationSessionStore {
     }
   }
 
+  /**
+   * This page starts or stops streaming live. While it streams, the session is not polled;
+   * afterwards it is read again, to show the saved transcript.
+   */
+  async setStreamingLive(streaming: boolean): Promise<void> {
+    this.streamingLive = streaming;
+    clearTimeout(this.pollTimer);
+    if (!streaming) {
+      await this.refresh();
+    }
+  }
+
   private async refresh(): Promise<void> {
     if (!this.sessionId) {
       return;
@@ -112,9 +131,10 @@ export class ConversationSessionStore {
   private apply(conversation: Conversation): void {
     this.conversationState.set(conversation);
 
-    // Another participant's upload is running: check back until it settles.
+    // Another participant's upload or live stream is running: check back until it settles.
     clearTimeout(this.pollTimer);
-    if (conversation.status === 'Processing' && !this.uploadingState()) {
+    const othersAtWork = conversation.status === 'Processing' || conversation.status === 'Live';
+    if (othersAtWork && !this.uploadingState() && !this.streamingLive) {
       this.pollTimer = setTimeout(() => void this.refresh(), PROCESSING_POLL_MS);
     }
   }

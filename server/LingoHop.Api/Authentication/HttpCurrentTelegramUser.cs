@@ -1,14 +1,16 @@
 using System.Globalization;
 using System.Security.Claims;
+using LingoHop.Api.Hubs;
 using LingoHop.Application.Abstractions.Security;
 
 namespace LingoHop.Api.Authentication;
 
 /// <summary>
 /// Adapter that exposes the authenticated caller to the Application layer without leaking
-/// <c>HttpContext</c> into it.
+/// <c>HttpContext</c> into it. Inside a SignalR hub the caller comes from <see cref="HubCallerUser"/>.
 /// </summary>
-internal sealed class HttpCurrentTelegramUser(IHttpContextAccessor accessor) : ICurrentTelegramUser
+internal sealed class HttpCurrentTelegramUser(IHttpContextAccessor accessor, HubCallerUser hubCaller)
+    : ICurrentTelegramUser
 {
     public bool IsAuthenticated => TryReadIdentity(out _);
 
@@ -20,7 +22,7 @@ internal sealed class HttpCurrentTelegramUser(IHttpContextAccessor accessor) : I
     {
         identity = null!;
 
-        var principal = accessor.HttpContext?.User;
+        var principal = hubCaller.Principal ?? accessor.HttpContext?.User;
         if (principal?.Identity?.IsAuthenticated != true)
         {
             return false;

@@ -1,5 +1,6 @@
 using LingoHop.Application.Abstractions;
 using LingoHop.Application.Abstractions.Events;
+using LingoHop.Application.Conversations;
 using LingoHop.Application.Conversations.UseCases;
 using LingoHop.Application.Decks.EventHandlers;
 using LingoHop.Application.Decks.UseCases;
@@ -46,6 +47,9 @@ public static class DependencyInjection
         services.AddScoped<ListConversationsUseCase>();
         services.AddScoped<GetConversationUseCase>();
         services.AddScoped<UploadConversationAudioUseCase>();
+        services.AddScoped<CheckLiveConversationAccessUseCase>();
+        services.AddScoped<TranscribeConversationLiveUseCase>();
+        services.AddSingleton<LiveConversationRegistry>();
 
         // Decks
         services.AddScoped<ListDecksUseCase>();

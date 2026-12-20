@@ -14,4 +14,10 @@ public enum ConversationSessionStatus
 
     /// <summary>Transcription did not succeed. Uploading again retries it.</summary>
     Failed = 3,
+
+    /// <summary>
+    /// Someone is streaming the conversation for live transcription; final utterances are
+    /// added to the transcript as they are spoken.
+    /// </summary>
+    Live = 4,
 }

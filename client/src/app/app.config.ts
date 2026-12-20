@@ -10,12 +10,14 @@ import { ConversationRepository } from './domain/ports/conversation.repository';
 import { DeckRepository } from './domain/ports/deck.repository';
 import { FriendRepository } from './domain/ports/friend.repository';
 import { LearnerRepository } from './domain/ports/learner.repository';
+import { LiveTranscriptionGateway } from './domain/ports/live-transcription.gateway';
 import { StudyRepository } from './domain/ports/study.repository';
 import { HttpConversationRepository } from './infrastructure/http/http-conversation.repository';
 import { HttpDeckRepository } from './infrastructure/http/http-deck.repository';
 import { HttpFriendRepository } from './infrastructure/http/http-friend.repository';
 import { HttpLearnerRepository } from './infrastructure/http/http-learner.repository';
 import { HttpStudyRepository } from './infrastructure/http/http-study.repository';
+import { SignalRLiveTranscriptionGateway } from './infrastructure/realtime/signalr-live-transcription.gateway';
 
 /**
  * Composition root of the front end.
@@ -50,5 +52,6 @@ export const appConfig: ApplicationConfig = {
     { provide: StudyRepository, useClass: HttpStudyRepository },
     { provide: FriendRepository, useClass: HttpFriendRepository },
     { provide: ConversationRepository, useClass: HttpConversationRepository },
+    { provide: LiveTranscriptionGateway, useClass: SignalRLiveTranscriptionGateway },
   ],
 };

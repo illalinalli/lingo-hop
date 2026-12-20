@@ -6,6 +6,7 @@ import { ConversationStatus } from '../../domain/models/conversation.model';
 export const STATUS_LABELS: Readonly<Record<ConversationStatus, string>> = {
   Open: 'Not recorded yet',
   Processing: 'Transcribing…',
+  Live: 'Live now',
   Ready: 'Transcript ready',
   Failed: 'Transcription failed',
 };
