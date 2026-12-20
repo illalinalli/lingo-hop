@@ -13,6 +13,8 @@ public sealed record LearnerProfileDto
 
     public required string FirstName { get; init; }
 
+    public string? LastName { get; init; }
+
     public string? Username { get; init; }
 
     public string? LanguageCode { get; init; }

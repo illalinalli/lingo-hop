@@ -2,6 +2,7 @@ using LingoHop.Application.Abstractions;
 using LingoHop.Application.Abstractions.Events;
 using LingoHop.Application.Abstractions.Security;
 using LingoHop.Domain.Decks;
+using LingoHop.Domain.Friends;
 using LingoHop.Domain.Study;
 using LingoHop.Domain.Users;
 using LingoHop.Infrastructure.Events;
@@ -40,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IDeckRepository, DeckRepository>();
         services.AddScoped<IStudySessionRepository, StudySessionRepository>();
+        services.AddScoped<IFriendshipRepository, FriendshipRepository>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
@@ -52,6 +54,7 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<ITelegramInitDataValidator, TelegramInitDataValidator>();
+        services.AddSingleton<IMiniAppLinks, TelegramMiniAppLinks>();
 
         return services;
     }

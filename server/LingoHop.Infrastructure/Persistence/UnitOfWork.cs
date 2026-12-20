@@ -2,6 +2,7 @@ using LingoHop.Application.Abstractions;
 using LingoHop.Application.Abstractions.Events;
 using LingoHop.Domain.Common;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LingoHop.Infrastructure.Persistence;
 
@@ -18,7 +19,17 @@ internal sealed class UnitOfWork(LingoHopDbContext context, IDomainEventDispatch
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await DispatchDomainEventsAsync(cancellationToken);
-        return await context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            return await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres)
+        {
+            // Translated so the Application layer can react without knowing about EF or Npgsql.
+            throw new UniqueConstraintViolationException(postgres.ConstraintName, exception);
+        }
     }
 
     private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)

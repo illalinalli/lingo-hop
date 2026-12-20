@@ -38,10 +38,11 @@ internal sealed class CurrentLearner(
             users.Add(user);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        else
+        else if (user.RefreshProfile(profile))
         {
-            // Telegram display names change; keep our copy current.
-            user.RefreshProfile(profile);
+            // Telegram names and usernames change. Persist the new copy straight away, even on
+            // read-only requests, so search always finds people by what they are called today.
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
         _cached = user;

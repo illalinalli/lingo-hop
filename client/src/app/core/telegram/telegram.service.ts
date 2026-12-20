@@ -21,6 +21,15 @@ export class TelegramService {
     return this.webApp?.initData ?? '';
   }
 
+  /**
+   * The `startapp` value of the link that opened the mini app (`friend_…` for invites).
+   * Outside Telegram it can be simulated with `?tgWebAppStartParam=` in the URL.
+   */
+  readonly startParam: string | undefined =
+    this.webApp?.initDataUnsafe?.start_param ||
+    new URLSearchParams(globalThis.location?.search ?? '').get('tgWebAppStartParam') ||
+    undefined;
+
   get colorScheme(): 'light' | 'dark' {
     return this.webApp?.colorScheme ?? 'light';
   }
@@ -76,5 +85,40 @@ export class TelegramService {
 
   close(): void {
     this.webApp?.close();
+  }
+
+  /**
+   * Lets the learner send `url` to someone. Inside Telegram this opens the native "share to
+   * chat" picker; in a browser it uses the Web Share sheet, or copies the link as a last resort.
+   *
+   * @returns how the link left the app, so the caller can word its feedback.
+   */
+  async shareLink(url: string, text: string): Promise<'telegram' | 'shared' | 'copied' | 'failed'> {
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+
+    // The SDK script also loads in a plain browser; only a real launch carries initData.
+    if (this.initData && this.webApp?.openTelegramLink) {
+      this.webApp.openTelegramLink(shareUrl);
+      return 'telegram';
+    }
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ url, text });
+        return 'shared';
+      } catch (error) {
+        // The learner closed the sheet: nothing to report.
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return 'shared';
+        }
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    } catch {
+      return 'failed';
+    }
   }
 }

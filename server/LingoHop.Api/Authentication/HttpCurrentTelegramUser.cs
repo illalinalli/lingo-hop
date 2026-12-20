@@ -37,7 +37,8 @@ internal sealed class HttpCurrentTelegramUser(IHttpContextAccessor accessor) : I
             principal.FindFirstValue(TelegramAuthentication.FirstNameClaim) ?? "Learner",
             principal.FindFirstValue(TelegramAuthentication.LastNameClaim),
             principal.FindFirstValue(TelegramAuthentication.UsernameClaim),
-            principal.FindFirstValue(TelegramAuthentication.LanguageCodeClaim));
+            principal.FindFirstValue(TelegramAuthentication.LanguageCodeClaim),
+            principal.FindFirstValue(TelegramAuthentication.StartParamClaim));
 
         return true;
     }

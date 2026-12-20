@@ -2,6 +2,7 @@ using LingoHop.Application.Abstractions;
 using LingoHop.Application.Abstractions.Events;
 using LingoHop.Application.Decks.EventHandlers;
 using LingoHop.Application.Decks.UseCases;
+using LingoHop.Application.Friends.UseCases;
 using LingoHop.Application.Study;
 using LingoHop.Application.Study.EventHandlers;
 using LingoHop.Application.Study.UseCases;
@@ -27,6 +28,17 @@ public static class DependencyInjection
         // Users
         services.AddScoped<GetLearnerProfileUseCase>();
         services.AddScoped<UpdateDailyGoalUseCase>();
+
+        // Friends
+        services.AddScoped<SearchUsersUseCase>();
+        services.AddScoped<GetFriendsUseCase>();
+        services.AddScoped<SendFriendRequestUseCase>();
+        services.AddScoped<AcceptFriendRequestUseCase>();
+        services.AddScoped<DeclineFriendRequestUseCase>();
+        services.AddScoped<RemoveFriendUseCase>();
+        services.AddScoped<GetFriendInviteUseCase>();
+        services.AddScoped<RegenerateFriendInviteUseCase>();
+        services.AddScoped<AcceptFriendInviteUseCase>();
 
         // Decks
         services.AddScoped<ListDecksUseCase>();

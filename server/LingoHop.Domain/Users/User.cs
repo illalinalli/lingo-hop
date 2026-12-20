@@ -52,11 +52,40 @@ public sealed class User : AggregateRoot
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
+    /// <summary>Code in this learner's invite link; <c>null</c> until they first share one.</summary>
+    public InviteCode? InviteCode { get; private set; }
+
     public static User Register(TelegramUserId telegramId, TelegramProfile profile, DateTimeOffset nowUtc) =>
         new(Guid.CreateVersion7(), telegramId, profile, nowUtc);
 
     /// <summary>Refreshes the cached Telegram display data. Idempotent.</summary>
-    public void RefreshProfile(TelegramProfile profile) => Profile = profile;
+    /// <returns><c>true</c> when anything Telegram reported differs from the stored copy.</returns>
+    public bool RefreshProfile(TelegramProfile profile)
+    {
+        if (Profile == profile)
+        {
+            return false;
+        }
+
+        Profile = profile;
+        return true;
+    }
+
+    /// <summary>Gives the learner an invite code the first time they need one.</summary>
+    /// <returns><c>true</c> when a code was created and must be saved.</returns>
+    public bool EnsureInviteCode()
+    {
+        if (InviteCode is not null)
+        {
+            return false;
+        }
+
+        InviteCode = InviteCode.Generate();
+        return true;
+    }
+
+    /// <summary>Replaces the invite code; every link shared before stops working.</summary>
+    public void RegenerateInviteCode() => InviteCode = InviteCode.Generate();
 
     public void ChangeDailyGoal(int cardsPerDay, DateOnly today)
     {

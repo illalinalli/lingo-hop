@@ -1,4 +1,5 @@
 using LingoHop.Domain.Decks;
+using LingoHop.Domain.Friends;
 using LingoHop.Domain.Study;
 using LingoHop.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,8 @@ public sealed class LingoHopDbContext(DbContextOptions<LingoHopDbContext> option
     public DbSet<Deck> Decks => Set<Deck>();
 
     public DbSet<StudySession> StudySessions => Set<StudySession>();
+
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

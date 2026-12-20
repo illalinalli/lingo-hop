@@ -7,9 +7,11 @@ import { APP_CONFIG, readRuntimeConfig } from './core/config/app-config';
 import { apiErrorInterceptor } from './core/http/api-error.interceptor';
 import { telegramAuthInterceptor } from './core/http/telegram-auth.interceptor';
 import { DeckRepository } from './domain/ports/deck.repository';
+import { FriendRepository } from './domain/ports/friend.repository';
 import { LearnerRepository } from './domain/ports/learner.repository';
 import { StudyRepository } from './domain/ports/study.repository';
 import { HttpDeckRepository } from './infrastructure/http/http-deck.repository';
+import { HttpFriendRepository } from './infrastructure/http/http-friend.repository';
 import { HttpLearnerRepository } from './infrastructure/http/http-learner.repository';
 import { HttpStudyRepository } from './infrastructure/http/http-study.repository';
 
@@ -44,5 +46,6 @@ export const appConfig: ApplicationConfig = {
     { provide: LearnerRepository, useClass: HttpLearnerRepository },
     { provide: DeckRepository, useClass: HttpDeckRepository },
     { provide: StudyRepository, useClass: HttpStudyRepository },
+    { provide: FriendRepository, useClass: HttpFriendRepository },
   ],
 };
