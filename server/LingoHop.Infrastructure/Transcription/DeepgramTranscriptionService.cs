@@ -89,9 +89,14 @@ internal sealed class DeepgramTranscriptionService(
         ];
     }
 
-    private string ListenPath() =>
-        $"v1/listen?model={Uri.EscapeDataString(_options.Model)}" +
-        "&language=en&diarize=true&utterances=true&punctuate=true&smart_format=true";
+    private string ListenPath()
+    {
+        var path = $"v1/listen?model={Uri.EscapeDataString(_options.Model)}" +
+            "&language=en&diarize=true&utterances=true&punctuate=true&smart_format=true";
+        return string.IsNullOrWhiteSpace(_options.DiarizeVersion)
+            ? path
+            : $"{path}&diarize_version={Uri.EscapeDataString(_options.DiarizeVersion)}";
+    }
 
     /// <summary>
     /// Logs the speaker numbers Deepgram returned - never the words - so a transcript that comes

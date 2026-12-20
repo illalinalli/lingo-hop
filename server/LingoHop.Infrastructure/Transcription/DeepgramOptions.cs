@@ -23,6 +23,14 @@ public sealed class DeepgramOptions
     public string Model { get; set; } = "nova-3";
 
     /// <summary>
+    /// Diarization model version, sent as <c>diarize_version</c>. Deepgram's default diarizer
+    /// needs a lot of speech per person and returns short conversations (a few dozen words) as a
+    /// single speaker; <c>latest</c> separates two voices even in a dozen words. Empty leaves
+    /// the choice to Deepgram.
+    /// </summary>
+    public string DiarizeVersion { get; set; } = "latest";
+
+    /// <summary>
     /// How long to wait for a transcript. Deepgram answers pre-recorded requests synchronously,
     /// and a long recording can take a while.
     /// </summary>
