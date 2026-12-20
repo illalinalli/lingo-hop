@@ -5,6 +5,11 @@
     Referencing Infrastructure is allowed here (and only here) so that DI can be wired up.
   -->
 
+  <PropertyGroup>
+    <!-- Local secrets (Deepgram:ApiKey, Telegram:BotToken) via `dotnet user-secrets`; read in Development only. -->
+    <UserSecretsId>lingohop-api-6f1c2a4e</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\LingoHop.Application\LingoHop.Application.csproj" />
     <ProjectReference Include="..\LingoHop.Infrastructure\LingoHop.Infrastructure.csproj" />

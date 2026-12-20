@@ -30,6 +30,10 @@ internal sealed class UnitOfWork(LingoHopDbContext context, IDomainEventDispatch
             // Translated so the Application layer can react without knowing about EF or Npgsql.
             throw new UniqueConstraintViolationException(postgres.ConstraintName, exception);
         }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 
     private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)

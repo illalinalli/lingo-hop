@@ -1,6 +1,8 @@
 using LingoHop.Application.Abstractions;
 using LingoHop.Application.Abstractions.Events;
 using LingoHop.Application.Abstractions.Security;
+using LingoHop.Application.Abstractions.Transcription;
+using LingoHop.Domain.Conversations;
 using LingoHop.Domain.Decks;
 using LingoHop.Domain.Friends;
 using LingoHop.Domain.Study;
@@ -11,9 +13,11 @@ using LingoHop.Infrastructure.Persistence.Repositories;
 using LingoHop.Infrastructure.Randomisation;
 using LingoHop.Infrastructure.Telegram;
 using LingoHop.Infrastructure.Time;
+using LingoHop.Infrastructure.Transcription;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace LingoHop.Infrastructure;
 
@@ -42,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<IDeckRepository, DeckRepository>();
         services.AddScoped<IStudySessionRepository, StudySessionRepository>();
         services.AddScoped<IFriendshipRepository, FriendshipRepository>();
+        services.AddScoped<IConversationSessionRepository, ConversationSessionRepository>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
@@ -55,6 +60,20 @@ public static class DependencyInjection
 
         services.AddSingleton<ITelegramInitDataValidator, TelegramInitDataValidator>();
         services.AddSingleton<IMiniAppLinks, TelegramMiniAppLinks>();
+
+        // Not validated for an API key on start: without one the app still runs and
+        // conversation uploads answer "transcription unavailable".
+        services.AddOptions<DeepgramOptions>()
+            .Bind(configuration.GetSection(DeepgramOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddHttpClient<ITranscriptionService, DeepgramTranscriptionService>((provider, http) =>
+        {
+            var deepgram = provider.GetRequiredService<IOptions<DeepgramOptions>>().Value;
+            http.BaseAddress = new Uri(deepgram.BaseUrl);
+            http.Timeout = deepgram.Timeout;
+        });
 
         return services;
     }

@@ -1,0 +1,181 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { MAX_RECORDING_BYTES } from '../../../domain/models/conversation.model';
+
+export type RecorderState = 'idle' | 'starting' | 'recording' | 'recorded';
+
+/**
+ * Containers to try, best first: Opus in WebM (Chrome, Firefox, Android WebView), then MP4
+ * (Safari and the iOS Telegram WebView). All of them are accepted by the API.
+ */
+const PREFERRED_MIME_TYPES = [
+  'audio/webm;codecs=opus',
+  'audio/webm',
+  'audio/ogg;codecs=opus',
+  'audio/mp4',
+] as const;
+
+/** Plenty for speech, and about 50 minutes fit in the 25 MB upload limit. */
+const AUDIO_BITS_PER_SECOND = 64_000;
+
+/** Stop on our own a little before the API's size limit, leaving room for the last chunk. */
+const SIZE_SAFETY_MARGIN_BYTES = 512 * 1024;
+
+/** How often MediaRecorder hands over data - also how often the size is checked. */
+const CHUNK_MS = 1000;
+
+/**
+ * Microphone recording through `MediaRecorder`. Scoped to the page that provides it: the
+ * microphone is released when recording stops and when the page goes away.
+ */
+@Injectable()
+export class AudioRecorder {
+  private readonly stateSignal = signal<RecorderState>('idle');
+  private readonly elapsedSignal = signal(0);
+  private readonly recordingSignal = signal<Blob | null>(null);
+  private readonly errorSignal = signal<string | null>(null);
+  private readonly hitSizeLimitSignal = signal(false);
+
+  private recorder: MediaRecorder | undefined;
+  private stream: MediaStream | undefined;
+  private chunks: Blob[] = [];
+  private recordedBytes = 0;
+  private startedAt = 0;
+  private ticker: ReturnType<typeof setInterval> | undefined;
+
+  readonly state = this.stateSignal.asReadonly();
+  readonly elapsedMs = this.elapsedSignal.asReadonly();
+  /** The finished recording, once stopped. */
+  readonly recording = this.recordingSignal.asReadonly();
+  readonly error = this.errorSignal.asReadonly();
+  /** Recording stopped by itself because it reached the upload size limit. */
+  readonly hitSizeLimit = this.hitSizeLimitSignal.asReadonly();
+  readonly isRecording = computed(() => this.stateSignal() === 'recording');
+
+  readonly isSupported =
+    typeof window !== 'undefined' &&
+    typeof window.MediaRecorder !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.release());
+  }
+
+  async start(): Promise<void> {
+    if (this.stateSignal() === 'starting' || this.stateSignal() === 'recording') {
+      return;
+    }
+
+    if (!this.isSupported) {
+      this.errorSignal.set('Recording is not supported in this browser.');
+      return;
+    }
+
+    this.discard();
+    this.stateSignal.set('starting');
+
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+    } catch (error) {
+      this.stateSignal.set('idle');
+      this.errorSignal.set(describeMicrophoneError(error));
+      return;
+    }
+
+    const mimeType = PREFERRED_MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(this.stream, {
+      ...(mimeType ? { mimeType } : {}),
+      audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
+    });
+
+    recorder.ondataavailable = (event) => {
+      if (event.data.size === 0) {
+        return;
+      }
+
+      this.chunks.push(event.data);
+      this.recordedBytes += event.data.size;
+
+      if (recorder.state === 'recording' && this.recordedBytes >= MAX_RECORDING_BYTES - SIZE_SAFETY_MARGIN_BYTES) {
+        this.hitSizeLimitSignal.set(true);
+        this.stop();
+      }
+    };
+
+    recorder.onstop = () => {
+      const type = recorder.mimeType || mimeType || 'audio/webm';
+      this.recordingSignal.set(this.chunks.length > 0 ? new Blob(this.chunks, { type }) : null);
+      this.stateSignal.set(this.chunks.length > 0 ? 'recorded' : 'idle');
+      this.releaseMicrophone();
+    };
+
+    recorder.onerror = () => {
+      this.errorSignal.set('Recording stopped unexpectedly.');
+      this.stop();
+    };
+
+    this.recorder = recorder;
+    this.startedAt = Date.now();
+    this.elapsedSignal.set(0);
+    this.ticker = setInterval(() => this.elapsedSignal.set(Date.now() - this.startedAt), 250);
+
+    recorder.start(CHUNK_MS);
+    this.stateSignal.set('recording');
+  }
+
+  /** Finishes the recording; `recording` is set once the browser hands over the last chunk. */
+  stop(): void {
+    clearInterval(this.ticker);
+    this.ticker = undefined;
+
+    if (this.recorder && this.recorder.state !== 'inactive') {
+      this.elapsedSignal.set(Date.now() - this.startedAt);
+      this.recorder.stop();
+    }
+  }
+
+  /** Throws the recording away so a new one can be made. */
+  discard(): void {
+    this.chunks = [];
+    this.recordedBytes = 0;
+    this.recordingSignal.set(null);
+    this.errorSignal.set(null);
+    this.hitSizeLimitSignal.set(false);
+    this.elapsedSignal.set(0);
+    if (this.stateSignal() === 'recorded') {
+      this.stateSignal.set('idle');
+    }
+  }
+
+  private release(): void {
+    clearInterval(this.ticker);
+    if (this.recorder && this.recorder.state !== 'inactive') {
+      this.recorder.onstop = null;
+      this.recorder.stop();
+    }
+    this.releaseMicrophone();
+  }
+
+  /** Turns the microphone off, which also hides the browser's "recording" indicator. */
+  private releaseMicrophone(): void {
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = undefined;
+    this.recorder = undefined;
+  }
+}
+
+function describeMicrophoneError(error: unknown): string {
+  const name = error instanceof DOMException ? error.name : '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'Microphone access was denied. Allow it in your settings and try again.';
+    case 'NotFoundError':
+      return 'No microphone was found.';
+    case 'NotReadableError':
+      return 'The microphone is busy in another app.';
+    default:
+      return 'Could not start the microphone.';
+  }
+}

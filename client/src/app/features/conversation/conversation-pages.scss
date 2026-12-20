@@ -1,0 +1,139 @@
+/* Shared by the conversation pages; follows the friends page's look. */
+
+.lead {
+  margin: 0 4px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--lh-ink-soft);
+}
+
+.primary-button {
+  width: 100%;
+  border: none;
+  border-radius: var(--lh-radius-lg);
+  padding: 15px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #fff;
+  background: var(--lh-green-gradient);
+  box-shadow: var(--lh-shadow-green);
+}
+
+.primary-button:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.secondary-button {
+  width: 100%;
+  border: none;
+  border-radius: var(--lh-radius-lg);
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--lh-ink-soft);
+  background: var(--lh-surface-sunken);
+}
+
+.secondary-button:disabled {
+  opacity: 0.55;
+}
+
+.section {
+  margin-top: 22px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 10px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--lh-ink);
+}
+
+.count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--lh-green-soft);
+  color: var(--lh-green-deep);
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn {
+  border: none;
+  border-radius: var(--lh-radius-sm);
+  padding: 9px 13px;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--lh-ink-soft);
+  background: var(--lh-surface-sunken);
+}
+
+.btn.primary {
+  color: #fff;
+  background: var(--lh-green-gradient);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+}
+
+.tag {
+  padding: 7px 11px;
+  border-radius: var(--lh-radius-sm);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--lh-muted);
+  background: var(--lh-surface-sunken);
+  white-space: nowrap;
+}
+
+.status {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--lh-muted);
+  background: var(--lh-surface-sunken);
+}
+
+.status.Processing {
+  color: var(--lh-gold);
+  background: var(--lh-gold-soft);
+}
+
+.status.Ready {
+  color: var(--lh-green-deep);
+  background: var(--lh-green-soft);
+}
+
+.status.Failed {
+  color: var(--lh-red);
+  background: var(--lh-red-soft);
+}
+
+.hint {
+  margin: 12px 4px 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--lh-muted);
+}
+
+.hint.error {
+  color: var(--lh-red);
+}

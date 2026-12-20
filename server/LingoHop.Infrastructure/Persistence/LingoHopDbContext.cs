@@ -1,3 +1,4 @@
+using LingoHop.Domain.Conversations;
 using LingoHop.Domain.Decks;
 using LingoHop.Domain.Friends;
 using LingoHop.Domain.Study;
@@ -22,6 +23,8 @@ public sealed class LingoHopDbContext(DbContextOptions<LingoHopDbContext> option
     public DbSet<StudySession> StudySessions => Set<StudySession>();
 
     public DbSet<Friendship> Friendships => Set<Friendship>();
+
+    public DbSet<ConversationSession> ConversationSessions => Set<ConversationSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
