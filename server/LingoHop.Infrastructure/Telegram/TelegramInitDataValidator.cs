@@ -69,9 +69,16 @@ internal sealed class TelegramInitDataValidator(IOptions<TelegramOptions> option
         }
 
         var identity = ParseIdentity(userJson);
-        return identity is null
-            ? TelegramInitDataResult.Invalid("The user field of initData could not be read.")
-            : TelegramInitDataResult.Valid(identity);
+        if (identity is null)
+        {
+            return TelegramInitDataResult.Invalid("The user field of initData could not be read.");
+        }
+
+        // The startapp value is covered by the hash, so it is as trustworthy as the user.
+        return TelegramInitDataResult.Valid(
+            fields.TryGetValue("start_param", out var startParam) && startParam.Length > 0
+                ? identity with { StartParam = startParam }
+                : identity);
     }
 
     private bool IsSignatureValid(IReadOnlyDictionary<string, string> fields, string providedHash)

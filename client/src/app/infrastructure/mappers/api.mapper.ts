@@ -1,4 +1,11 @@
 import { Card, DeckDetails, Deck } from '../../domain/models/deck.model';
+import {
+  Friend,
+  FriendRequest,
+  FriendsOverview,
+  UserSearchResult,
+  UserSummary,
+} from '../../domain/models/friend.model';
 import { LearnerProfile } from '../../domain/models/learner.model';
 import {
   StudyCard,
@@ -9,10 +16,15 @@ import {
   CardDto,
   DeckDetailsDto,
   DeckDto,
+  FriendDto,
+  FriendRequestDto,
+  FriendsOverviewDto,
   LearnerProfileDto,
   StudyCardDto,
   StudySessionDto,
   StudySessionStateDto,
+  UserSearchResultDto,
+  UserSummaryDto,
 } from '../dto/api.dto';
 
 /** Turns wire DTOs into domain models: nullables become optionals, ISO strings become Dates. */
@@ -31,6 +43,7 @@ export function toLearnerProfile(dto: LearnerProfileDto): LearnerProfile {
     telegramId: dto.telegramId,
     displayName: dto.displayName,
     firstName: dto.firstName,
+    lastName: optional(dto.lastName),
     username: optional(dto.username),
     languageCode: optional(dto.languageCode),
     level: dto.level,
@@ -112,6 +125,44 @@ export function toStudySession(dto: StudySessionDto): StudySession {
     startedAtUtc: date(dto.startedAtUtc),
     completedAtUtc: optionalDate(dto.completedAtUtc),
     cards: (dto.cards ?? []).map(toStudyCard),
+  };
+}
+
+export function toUserSummary(dto: UserSummaryDto): UserSummary {
+  return {
+    id: dto.id,
+    displayName: dto.displayName,
+    firstName: dto.firstName,
+    lastName: optional(dto.lastName),
+    username: optional(dto.username),
+  };
+}
+
+export function toUserSearchResult(dto: UserSearchResultDto): UserSearchResult {
+  return {
+    user: toUserSummary(dto.user),
+    relation: dto.relation,
+    friendshipId: optional(dto.friendshipId),
+  };
+}
+
+export function toFriend(dto: FriendDto): Friend {
+  return {
+    friendshipId: dto.friendshipId,
+    user: toUserSummary(dto.user),
+    createdAtUtc: date(dto.createdAtUtc),
+  };
+}
+
+export function toFriendRequest(dto: FriendRequestDto): FriendRequest {
+  return { id: dto.id, user: toUserSummary(dto.user), createdAtUtc: date(dto.createdAtUtc) };
+}
+
+export function toFriendsOverview(dto: FriendsOverviewDto): FriendsOverview {
+  return {
+    friends: (dto.friends ?? []).map(toFriend),
+    incomingRequests: (dto.incomingRequests ?? []).map(toFriendRequest),
+    outgoingRequests: (dto.outgoingRequests ?? []).map(toFriendRequest),
   };
 }
 

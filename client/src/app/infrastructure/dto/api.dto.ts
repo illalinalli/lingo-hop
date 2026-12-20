@@ -1,4 +1,5 @@
 import { PartOfSpeech } from '../../domain/models/deck.model';
+import { FriendRelation } from '../../domain/models/friend.model';
 import { StudySessionStatus } from '../../domain/models/study-session.model';
 
 /**
@@ -12,6 +13,7 @@ export interface LearnerProfileDto {
   telegramId: number;
   displayName: string;
   firstName: string;
+  lastName?: string | null;
   username?: string | null;
   languageCode?: string | null;
   level: number;
@@ -124,4 +126,47 @@ export interface GradeCardDto {
 
 export interface UpdateDailyGoalDto {
   cardsPerDay: number;
+}
+
+export interface SendFriendRequestDto {
+  userId: string;
+}
+
+/** Friends. */
+
+export interface UserSummaryDto {
+  id: string;
+  displayName: string;
+  firstName: string;
+  lastName?: string | null;
+  username?: string | null;
+}
+
+export interface UserSearchResultDto {
+  user: UserSummaryDto;
+  relation: FriendRelation;
+  friendshipId?: string | null;
+}
+
+export interface FriendDto {
+  friendshipId: string;
+  user: UserSummaryDto;
+  createdAtUtc: string;
+}
+
+export interface FriendRequestDto {
+  id: string;
+  user: UserSummaryDto;
+  createdAtUtc: string;
+}
+
+export interface FriendsOverviewDto {
+  friends: FriendDto[];
+  incomingRequests: FriendRequestDto[];
+  outgoingRequests: FriendRequestDto[];
+}
+
+export interface FriendInviteDto {
+  url: string;
+  startParam: string;
 }

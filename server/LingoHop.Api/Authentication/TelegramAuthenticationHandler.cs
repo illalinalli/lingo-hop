@@ -81,7 +81,10 @@ public sealed class TelegramAuthenticationHandler(
             telegramId,
             _telegram.DevelopmentUserFirstName,
             Username: $"dev_{telegramId}",
-            LanguageCode: "en");
+            LanguageCode: "en",
+            StartParam: Request.Headers[TelegramAuthentication.DevelopmentStartParamHeader].ToString() is { Length: > 0 } startParam
+                ? startParam
+                : null);
     }
 
     private AuthenticateResult Success(TelegramIdentity identity)
@@ -96,6 +99,7 @@ public sealed class TelegramAuthenticationHandler(
         AddIfPresent(claims, TelegramAuthentication.LastNameClaim, identity.LastName);
         AddIfPresent(claims, TelegramAuthentication.UsernameClaim, identity.Username);
         AddIfPresent(claims, TelegramAuthentication.LanguageCodeClaim, identity.LanguageCode);
+        AddIfPresent(claims, TelegramAuthentication.StartParamClaim, identity.StartParam);
 
         var principal = new ClaimsPrincipal(
             new ClaimsIdentity(claims, TelegramAuthentication.SchemeName, TelegramAuthentication.FirstNameClaim, null));

@@ -13,10 +13,15 @@ import { TelegramService } from '../telegram/telegram.service';
  * request to a local test learner.
  */
 export const telegramAuthInterceptor: HttpInterceptorFn = (request, next) => {
-  const initData = inject(TelegramService).initData;
+  const telegram = inject(TelegramService);
+  const initData = telegram.initData;
 
   if (!initData) {
-    return next(request);
+    // Development only: the signed start_param lives in initData, so without Telegram the
+    // invite parameter is passed on in a header the API honours only in its dev fallback.
+    return telegram.startParam
+      ? next(request.clone({ setHeaders: { 'X-Dev-Start-Param': telegram.startParam } }))
+      : next(request);
   }
 
   return next(

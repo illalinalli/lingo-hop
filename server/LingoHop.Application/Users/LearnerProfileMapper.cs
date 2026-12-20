@@ -12,6 +12,7 @@ internal static class LearnerProfileMapper
         TelegramId = user.TelegramId.Value,
         DisplayName = user.Profile.DisplayName,
         FirstName = user.Profile.FirstName,
+        LastName = user.Profile.LastName,
         Username = user.Profile.Username,
         LanguageCode = user.Profile.LanguageCode,
         Level = user.Experience.Level,

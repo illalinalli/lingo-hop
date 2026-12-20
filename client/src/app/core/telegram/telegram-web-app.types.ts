@@ -6,7 +6,11 @@
 export interface TelegramWebApp {
   /** Signed launch payload. This is what proves the user's identity to our API. */
   readonly initData: string;
-  readonly initDataUnsafe?: { user?: TelegramWebAppUser };
+  readonly initDataUnsafe?: {
+    user?: TelegramWebAppUser;
+    /** The `startapp` value of the link the mini app was opened from. */
+    start_param?: string;
+  };
   readonly version: string;
   readonly colorScheme: 'light' | 'dark';
   readonly platform: string;
@@ -15,6 +19,9 @@ export interface TelegramWebApp {
   expand(): void;
   close(): void;
   isVersionAtLeast(version: string): boolean;
+
+  /** Opens a `t.me` link inside Telegram, e.g. the share sheet at `t.me/share/url`. */
+  openTelegramLink?(url: string): void;
 
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
