@@ -1,0 +1,130 @@
+@if (store.isLoading() && !store.conversation()) {
+  <lh-spinner label="Loading conversation" />
+} @else if (!store.conversation()) {
+  <lh-empty-state
+    icon="🔍"
+    title="Conversation not found"
+    message="It may have been removed, or you are not part of it."
+    actionLabel="Back to conversations"
+    (action)="backToList()"
+  />
+} @else {
+  @let conversation = store.conversation()!;
+
+  <div class="headline">
+    <span class="date">{{ conversation.createdAtUtc | date: 'd MMM y, HH:mm' }}</span>
+    <span class="status" [class]="conversation.status">{{ statusLabels[conversation.status] }}</span>
+  </div>
+
+  <section class="section">
+    <h2 class="section-title">
+      Participants <span class="count">{{ store.participants().length }}</span>
+    </h2>
+    <div class="list">
+      @for (participant of store.participants(); track participant.user.id) {
+        <lh-person-row [user]="participant.user" [note]="participant.isOwner ? 'started it' : undefined">
+          @if (participant.user.id === myId()) {
+            <span class="tag">You</span>
+          }
+        </lh-person-row>
+      }
+    </div>
+  </section>
+
+  @if (store.canRecord() || store.isUploading()) {
+    <section class="section">
+      <h2 class="section-title">Recording</h2>
+
+      <div class="recorder" [class.live]="recorder.isRecording()">
+        @if (store.isUploading()) {
+          <lh-spinner label="Transcribing" />
+          <p class="recorder-note">Transcribing your conversation… this can take a minute.</p>
+        } @else {
+          @switch (recorder.state()) {
+            @case ('recording') {
+              <div class="timer" aria-live="off">
+                <span class="dot" aria-hidden="true"></span>
+                {{ formatDuration(recorder.elapsedMs()) }}
+              </div>
+              <button type="button" class="round-button stop" aria-label="Stop recording" (click)="stop()">
+                <span class="square" aria-hidden="true"></span>
+              </button>
+              <p class="recorder-note">Recording - tap to stop.</p>
+            }
+            @case ('recorded') {
+              <div class="timer">{{ formatDuration(recorder.elapsedMs()) }} · {{ recordingSize() }}</div>
+              @if (recorder.hitSizeLimit()) {
+                <p class="hint">Recording stopped at the 25 MB limit.</p>
+              }
+              <div class="actions">
+                <button type="button" class="primary-button" (click)="send()">Send for transcript</button>
+                <button type="button" class="secondary-button" (click)="discard()">Record again</button>
+              </div>
+            }
+            @default {
+              <button
+                type="button"
+                class="round-button"
+                aria-label="Start recording"
+                [disabled]="recorder.state() === 'starting' || !recorder.isSupported"
+                (click)="record()"
+              >
+                🎙️
+              </button>
+              <p class="recorder-note">
+                @if (recorder.state() === 'starting') {
+                  Waiting for the microphone…
+                } @else {
+                  Put the phone between you and tap to record. Speak English!
+                }
+              </p>
+            }
+          }
+
+          @if (recorder.error()) {
+            <p class="hint error" role="alert">{{ recorder.error() }}</p>
+          } @else if (!recorder.isSupported) {
+            <p class="hint error">Recording is not supported in this browser.</p>
+          }
+
+          @if (conversation.status === 'Failed') {
+            <p class="hint error">The last transcription failed. Send the recording again to retry.</p>
+          }
+        }
+      </div>
+    </section>
+  }
+
+  @if (conversation.status === 'Processing' && !store.isUploading()) {
+    <section class="section">
+      <div class="recorder">
+        <lh-spinner label="Transcribing" />
+        <p class="recorder-note">A recording of this conversation is being transcribed…</p>
+      </div>
+    </section>
+  }
+
+  @if (conversation.status === 'Ready') {
+    <section class="section">
+      <h2 class="section-title">Transcript</h2>
+
+      @if (store.turns().length === 0) {
+        <p class="hint">No speech was recognised in the recording.</p>
+      } @else {
+        <ol class="transcript">
+          @for (turn of store.turns(); track $index) {
+            <li class="turn" [class]="toneOf(turn.speakerLabel)">
+              <div class="turn-head">
+                <span class="speaker">{{ turn.speakerLabel }}</span>
+                <span class="time">{{ formatDuration(turn.startMs) }}</span>
+              </div>
+              @for (line of turn.lines; track $index) {
+                <p class="line">{{ line }}</p>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+}

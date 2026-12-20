@@ -1,0 +1,42 @@
+<button type="button" class="primary-button" (click)="create()">+ New conversation</button>
+
+@if (store.isLoading()) {
+  <lh-spinner label="Loading conversations" />
+} @else if (store.hasFailed()) {
+  <div class="section">
+    <lh-empty-state
+      icon="📡"
+      title="Could not load conversations"
+      message="We could not reach the server. Check your connection and try again."
+      actionLabel="Retry"
+      (action)="store.load()"
+    />
+  </div>
+} @else if (store.isEmpty()) {
+  <div class="section">
+    <lh-empty-state
+      icon="🎙️"
+      title="No conversations yet"
+      message="Pick up to three friends, record your talk in English and get a transcript split by speaker."
+    />
+  </div>
+} @else {
+  <section class="section">
+    <h2 class="section-title">
+      Your conversations <span class="count">{{ store.sessions().length }}</span>
+    </h2>
+
+    <div class="list">
+      @for (session of store.sessions(); track session.id) {
+        <button type="button" class="session" (click)="open(session)">
+          <span class="session-icon" aria-hidden="true">🗣️</span>
+          <span class="session-text">
+            <span class="session-title">With {{ partnersOf(session) }}</span>
+            <span class="session-date">{{ session.createdAtUtc | date: 'd MMM, HH:mm' }}</span>
+          </span>
+          <span class="status" [class]="session.status">{{ statusLabels[session.status] }}</span>
+        </button>
+      }
+    </div>
+  </section>
+}

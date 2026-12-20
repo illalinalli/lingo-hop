@@ -48,6 +48,7 @@ export class AppShell {
     { path: '/', label: 'Home', icon: '🏠' },
     { path: '/decks', label: 'Decks', icon: '🗂️' },
     { path: '/friends', label: 'Friends', icon: '👥' },
+    { path: '/conversations', label: 'Talk', icon: '🎙️' },
     { path: '/profile', label: 'Profile', icon: '📈' },
   ];
 
@@ -60,7 +61,7 @@ export class AppShell {
     { initialValue: this.router.url },
   );
 
-  /** A tab is active for its own URL and, for Decks, any deck detail below it. */
+  /** A tab is active for its own URL and any detail screen below it. */
   protected readonly activeTab = computed(() => {
     const url = this.url().split('?')[0];
     if (url.startsWith('/decks')) {
@@ -68,6 +69,9 @@ export class AppShell {
     }
     if (url.startsWith('/friends')) {
       return '/friends';
+    }
+    if (url.startsWith('/conversations')) {
+      return '/conversations';
     }
     if (url.startsWith('/profile')) {
       return '/profile';
@@ -110,10 +114,10 @@ export class AppShell {
   protected async goBack(): Promise<void> {
     this.telegram.tap();
 
-    // Deck and study screens sit under a tab; falling back to Home keeps the mini app from
+    // Detail screens sit under a tab; going to the page they set (Home by default) keeps the mini app from
     // dead-ending when it was opened straight onto a detail URL.
     if (this.canGoBack()) {
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(this.shell.backTo());
     }
   }
 

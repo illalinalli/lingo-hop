@@ -11,4 +11,7 @@ public enum ErrorType
     Conflict,
     Forbidden,
     Unauthorized,
+
+    /// <summary>A capability the server is not set up for right now (a missing API key, say).</summary>
+    Unavailable,
 }

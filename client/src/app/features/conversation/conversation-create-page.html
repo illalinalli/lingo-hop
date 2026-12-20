@@ -1,0 +1,54 @@
+@if (store.isLoading()) {
+  <lh-spinner label="Loading friends" />
+} @else if (store.hasNoFriends()) {
+  <lh-empty-state
+    icon="👥"
+    title="No friends yet"
+    message="Conversation practice is with friends. Add someone first, then come back to talk."
+    actionLabel="Find friends"
+    (action)="findFriends()"
+  />
+} @else {
+  <p class="lead">
+    Pick up to {{ maxFriends }} friends to talk with. You will record the conversation on this
+    phone - put it between you.
+  </p>
+
+  <section class="section">
+    <h2 class="section-title">
+      Your friends
+      <span class="count">{{ store.selectedCount() }} / {{ maxFriends }}</span>
+    </h2>
+
+    <div class="list">
+      @for (friend of store.friends(); track friend.friendshipId) {
+        @let picked = store.isSelected(friend.user.id);
+        <lh-person-row [user]="friend.user">
+          <button
+            type="button"
+            class="btn"
+            [class.primary]="picked"
+            [disabled]="!picked && store.isFull()"
+            [attr.aria-pressed]="picked"
+            [attr.aria-label]="(picked ? 'Unpick ' : 'Pick ') + friend.user.displayName"
+            (click)="toggle(friend)"
+          >
+            {{ picked ? 'Picked ✓' : 'Pick' }}
+          </button>
+        </lh-person-row>
+      }
+    </div>
+  </section>
+
+  <div class="footer">
+    <button type="button" class="primary-button" [disabled]="!store.canStart()" (click)="start()">
+      @if (store.isCreating()) {
+        Starting…
+      } @else if (store.selectedCount() === 0) {
+        Pick at least one friend
+      } @else {
+        Start conversation
+      }
+    </button>
+  </div>
+}

@@ -1,3 +1,9 @@
+import {
+  Conversation,
+  ConversationParticipant,
+  ConversationSummary,
+  TranscriptSegment,
+} from '../../domain/models/conversation.model';
 import { Card, DeckDetails, Deck } from '../../domain/models/deck.model';
 import {
   Friend,
@@ -14,6 +20,9 @@ import {
 } from '../../domain/models/study-session.model';
 import {
   CardDto,
+  ConversationDto,
+  ConversationParticipantDto,
+  ConversationSummaryDto,
   DeckDetailsDto,
   DeckDto,
   FriendDto,
@@ -23,6 +32,7 @@ import {
   StudyCardDto,
   StudySessionDto,
   StudySessionStateDto,
+  TranscriptSegmentDto,
   UserSearchResultDto,
   UserSummaryDto,
 } from '../dto/api.dto';
@@ -170,5 +180,41 @@ export function toStudySessionState(dto: StudySessionStateDto): StudySessionStat
   return {
     session: toStudySession(dto.session),
     learner: toLearnerProfile(dto.learner),
+  };
+}
+
+export function toConversationParticipant(dto: ConversationParticipantDto): ConversationParticipant {
+  return {
+    user: toUserSummary(dto.user),
+    isOwner: dto.isOwner,
+    speakerLabel: optional(dto.speakerLabel),
+    joinedAtUtc: date(dto.joinedAtUtc),
+  };
+}
+
+export function toTranscriptSegment(dto: TranscriptSegmentDto): TranscriptSegment {
+  return {
+    id: dto.id,
+    speakerLabel: dto.speakerLabel,
+    text: dto.text,
+    startMs: dto.startMs,
+    endMs: dto.endMs,
+  };
+}
+
+export function toConversationSummary(dto: ConversationSummaryDto): ConversationSummary {
+  return {
+    id: dto.id,
+    ownerUserId: dto.ownerUserId,
+    status: dto.status,
+    createdAtUtc: date(dto.createdAtUtc),
+    participants: (dto.participants ?? []).map(toConversationParticipant),
+  };
+}
+
+export function toConversation(dto: ConversationDto): Conversation {
+  return {
+    ...toConversationSummary(dto),
+    segments: (dto.segments ?? []).map(toTranscriptSegment),
   };
 }

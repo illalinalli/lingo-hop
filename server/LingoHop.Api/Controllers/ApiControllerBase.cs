@@ -33,6 +33,7 @@ public abstract class ApiControllerBase : ControllerBase
         ErrorType.Conflict => StatusCodes.Status409Conflict,
         ErrorType.Forbidden => StatusCodes.Status403Forbidden,
         ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+        ErrorType.Unavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest,
     };
 
@@ -42,6 +43,7 @@ public abstract class ApiControllerBase : ControllerBase
         ErrorType.Conflict => "Conflict",
         ErrorType.Forbidden => "Forbidden",
         ErrorType.Unauthorized => "Unauthorized",
+        ErrorType.Unavailable => "Unavailable",
         _ => "Invalid request",
     };
 }

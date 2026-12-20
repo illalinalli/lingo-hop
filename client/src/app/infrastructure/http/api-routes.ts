@@ -22,6 +22,10 @@ export function apiRoutes() {
     friendInviteAccept: `${base}/api/friends/invite/accept`,
     friendInviteRegenerate: `${base}/api/friends/invite/regenerate`,
 
+    conversations: `${base}/api/conversations`,
+    conversation: (sessionId: string) => `${base}/api/conversations/${sessionId}`,
+    conversationAudio: (sessionId: string) => `${base}/api/conversations/${sessionId}/audio`,
+
     decks: `${base}/api/decks`,
     deck: (deckId: string) => `${base}/api/decks/${deckId}`,
     deckResetProgress: (deckId: string) => `${base}/api/decks/${deckId}/reset-progress`,

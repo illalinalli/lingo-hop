@@ -1,3 +1,4 @@
+import { ConversationStatus } from '../../domain/models/conversation.model';
 import { PartOfSpeech } from '../../domain/models/deck.model';
 import { FriendRelation } from '../../domain/models/friend.model';
 import { StudySessionStatus } from '../../domain/models/study-session.model';
@@ -169,4 +170,37 @@ export interface FriendsOverviewDto {
 export interface FriendInviteDto {
   url: string;
   startParam: string;
+}
+
+/** Conversations. */
+
+export interface ConversationParticipantDto {
+  user: UserSummaryDto;
+  isOwner: boolean;
+  speakerLabel?: string | null;
+  joinedAtUtc: string;
+}
+
+export interface TranscriptSegmentDto {
+  id: string;
+  speakerLabel: string;
+  text: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface ConversationSummaryDto {
+  id: string;
+  ownerUserId: string;
+  status: ConversationStatus;
+  createdAtUtc: string;
+  participants: ConversationParticipantDto[];
+}
+
+export interface ConversationDto extends ConversationSummaryDto {
+  segments: TranscriptSegmentDto[];
+}
+
+export interface CreateConversationDto {
+  participantIds: string[];
 }

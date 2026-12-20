@@ -24,6 +24,107 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LingoHop.Domain.Conversations.ConversationSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_conversation_sessions_owner_user_id");
+
+                    b.ToTable("conversation_sessions", "lingohop");
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Conversations.SessionParticipant", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at_utc");
+
+                    b.Property<string>("SpeakerLabel")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("speaker_label");
+
+                    b.HasKey("SessionId", "UserId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_conversation_participants_user_id");
+
+                    b.ToTable("conversation_participants", "lingohop");
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Conversations.TranscriptSegment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("EndMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("end_ms");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("SpeakerLabel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("speaker_label");
+
+                    b.Property<int>("StartMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("start_ms");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "StartMs")
+                        .HasDatabaseName("ix_transcript_segments_session_id_start_ms");
+
+                    b.ToTable("transcript_segments", "lingohop", t =>
+                        {
+                            t.HasCheckConstraint("ck_transcript_segments_time_range", "start_ms >= 0 AND end_ms >= start_ms");
+                        });
+                });
+
             modelBuilder.Entity("LingoHop.Domain.Decks.Card", b =>
                 {
                     b.Property<Guid>("Id")
@@ -344,6 +445,39 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                     b.ToTable("users", "lingohop");
                 });
 
+            modelBuilder.Entity("LingoHop.Domain.Conversations.ConversationSession", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Conversations.SessionParticipant", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Conversations.ConversationSession", null)
+                        .WithMany("Participants")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LingoHop.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Conversations.TranscriptSegment", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Conversations.ConversationSession", null)
+                        .WithMany("Segments")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LingoHop.Domain.Decks.Card", b =>
                 {
                     b.HasOne("LingoHop.Domain.Decks.Deck", null)
@@ -399,6 +533,13 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Conversations.ConversationSession", b =>
+                {
+                    b.Navigation("Participants");
+
+                    b.Navigation("Segments");
                 });
 
             modelBuilder.Entity("LingoHop.Domain.Decks.Deck", b =>
