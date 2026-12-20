@@ -20,6 +20,19 @@ const AUDIO_BITS_PER_SECOND = 64_000;
 /** Stop on our own a little before the API's size limit, leaving room for the last chunk. */
 const SIZE_SAFETY_MARGIN_BYTES = 512 * 1024;
 
+/**
+ * The microphone as it is, without the processing browsers apply for calls. Echo cancellation,
+ * noise suppression and automatic gain control keep one voice close to the microphone and
+ * treat the rest as background - which is exactly the second speaker sitting across the table.
+ * Diarization needs every voice, with its own loudness and timbre, so all three are off.
+ */
+const RAW_MICROPHONE: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+  channelCount: 1,
+};
+
 /** How often MediaRecorder hands over data - also how often the size is checked. */
 const CHUNK_MS = 1000;
 
@@ -74,9 +87,7 @@ export class AudioRecorder {
     this.stateSignal.set('starting');
 
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      });
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_MICROPHONE });
     } catch (error) {
       this.stateSignal.set('idle');
       this.errorSignal.set(describeMicrophoneError(error));
