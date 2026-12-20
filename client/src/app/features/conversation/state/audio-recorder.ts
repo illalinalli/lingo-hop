@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { MAX_RECORDING_BYTES } from '../../../domain/models/conversation.model';
+import { TurnCue, TurnPhase } from './turn-cue';
 
 export type RecorderState = 'idle' | 'starting' | 'recording' | 'recorded';
 
@@ -36,6 +37,12 @@ const RAW_MICROPHONE: MediaTrackConstraints = {
 /** How often MediaRecorder hands over data - also how often the size is checked. */
 const CHUNK_MS = 1000;
 
+/** How often the microphone level is measured for the turn-taking cue. */
+const LEVEL_SAMPLE_MS = 50;
+
+/** Level (RMS) that fills the level meter; speech close to a phone is around 0.05-0.15. */
+const FULL_SCALE_LEVEL = 0.15;
+
 /**
  * Microphone recording through `MediaRecorder`. Scoped to the page that provides it: the
  * microphone is released when recording stops and when the page goes away.
@@ -47,6 +54,8 @@ export class AudioRecorder {
   private readonly recordingSignal = signal<Blob | null>(null);
   private readonly errorSignal = signal<string | null>(null);
   private readonly hitSizeLimitSignal = signal(false);
+  private readonly turnPhaseSignal = signal<TurnPhase | null>(null);
+  private readonly levelSignal = signal(0);
 
   private recorder: MediaRecorder | undefined;
   private stream: MediaStream | undefined;
@@ -54,6 +63,8 @@ export class AudioRecorder {
   private recordedBytes = 0;
   private startedAt = 0;
   private ticker: ReturnType<typeof setInterval> | undefined;
+  private audioContext: AudioContext | undefined;
+  private levelSampler: ReturnType<typeof setInterval> | undefined;
 
   readonly state = this.stateSignal.asReadonly();
   readonly elapsedMs = this.elapsedSignal.asReadonly();
@@ -63,6 +74,13 @@ export class AudioRecorder {
   /** Recording stopped by itself because it reached the upload size limit. */
   readonly hitSizeLimit = this.hitSizeLimitSignal.asReadonly();
   readonly isRecording = computed(() => this.stateSignal() === 'recording');
+  /**
+   * Turn-taking cue while recording: who should talk now. Null when not recording, or when
+   * the browser cannot measure the microphone level (the recording itself still works).
+   */
+  readonly turnPhase = this.turnPhaseSignal.asReadonly();
+  /** Current microphone level, 0..1, for a level meter. */
+  readonly level = this.levelSignal.asReadonly();
 
   readonly isSupported =
     typeof window !== 'undefined' &&
@@ -86,9 +104,14 @@ export class AudioRecorder {
     this.discard();
     this.stateSignal.set('starting');
 
+    // Created before the first await, while the tap still counts as a user gesture: Safari
+    // and the iOS WebView start an AudioContext created later suspended, and it measures silence.
+    this.audioContext = createAudioContext();
+
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_MICROPHONE });
     } catch (error) {
+      this.releaseMicrophone();
       this.stateSignal.set('idle');
       this.errorSignal.set(describeMicrophoneError(error));
       return;
@@ -133,12 +156,14 @@ export class AudioRecorder {
 
     recorder.start(CHUNK_MS);
     this.stateSignal.set('recording');
+    this.startTurnCue(this.stream);
   }
 
   /** Finishes the recording; `recording` is set once the browser hands over the last chunk. */
   stop(): void {
     clearInterval(this.ticker);
     this.ticker = undefined;
+    this.stopTurnCue();
 
     if (this.recorder && this.recorder.state !== 'inactive') {
       this.elapsedSignal.set(Date.now() - this.startedAt);
@@ -161,6 +186,7 @@ export class AudioRecorder {
 
   private release(): void {
     clearInterval(this.ticker);
+    this.stopTurnCue();
     if (this.recorder && this.recorder.state !== 'inactive') {
       this.recorder.onstop = null;
       this.recorder.stop();
@@ -170,10 +196,68 @@ export class AudioRecorder {
 
   /** Turns the microphone off, which also hides the browser's "recording" indicator. */
   private releaseMicrophone(): void {
+    this.stopTurnCue();
+    void this.audioContext?.close().catch(() => undefined);
+    this.audioContext = undefined;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = undefined;
     this.recorder = undefined;
   }
+
+  /**
+   * Measures the microphone level next to the recording - the analyser only listens, it is
+   * not connected to the speakers or to the recorder - and turns it into the turn cue.
+   */
+  private startTurnCue(stream: MediaStream): void {
+    const context = this.audioContext;
+    if (!context) {
+      return;
+    }
+
+    try {
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      context.createMediaStreamSource(stream).connect(analyser);
+      void context.resume().catch(() => undefined);
+
+      const samples = new Float32Array(analyser.fftSize);
+      const cue = new TurnCue();
+      this.turnPhaseSignal.set(cue.phase);
+
+      this.levelSampler = setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        const level = rootMeanSquare(samples);
+        this.levelSignal.set(Math.min(1, level / FULL_SCALE_LEVEL));
+        this.turnPhaseSignal.set(cue.update(level, performance.now()));
+      }, LEVEL_SAMPLE_MS);
+    } catch {
+      // No level, no cue - recording goes on regardless.
+      this.stopTurnCue();
+    }
+  }
+
+  private stopTurnCue(): void {
+    clearInterval(this.levelSampler);
+    this.levelSampler = undefined;
+    this.turnPhaseSignal.set(null);
+    this.levelSignal.set(0);
+  }
+}
+
+function createAudioContext(): AudioContext | undefined {
+  try {
+    return typeof AudioContext === 'undefined' ? undefined : new AudioContext();
+  } catch {
+    return undefined;
+  }
+}
+
+function rootMeanSquare(samples: Float32Array): number {
+  let sum = 0;
+  for (const sample of samples) {
+    sum += sample * sample;
+  }
+  return Math.sqrt(sum / samples.length);
 }
 
 function describeMicrophoneError(error: unknown): string {

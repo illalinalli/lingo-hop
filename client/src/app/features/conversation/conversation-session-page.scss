@@ -95,6 +95,71 @@
   }
 }
 
+/* Turn-taking cue */
+
+.cue {
+  --cue: var(--lh-green-deep);
+  --cue-soft: var(--lh-green-soft);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 16px 12px;
+  border-radius: var(--lh-radius-lg);
+  background: var(--cue-soft);
+  transition: background-color 0.2s ease;
+}
+
+.cue.talking {
+  --cue: var(--lh-ink-soft);
+  --cue-soft: var(--lh-surface-sunken);
+}
+
+.cue.wait {
+  --cue: var(--lh-gold);
+  --cue-soft: var(--lh-gold-soft);
+}
+
+.cue-title {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--cue);
+}
+
+.cue-note {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lh-ink-soft);
+}
+
+.cue-meter {
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+
+.cue-level {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cue);
+  transform-origin: left center;
+  transition: transform 50ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cue,
+  .cue-level {
+    transition: none;
+  }
+}
+
 .recorder-note {
   margin: 0;
   font-size: 14px;

@@ -42,6 +42,15 @@
         } @else {
           @switch (recorder.state()) {
             @case ('recording') {
+              @if (recorder.turnPhase(); as phase) {
+                <div class="cue" [class]="phase" role="status" aria-live="polite">
+                  <span class="cue-title">{{ turnCues[phase].title }}</span>
+                  <span class="cue-note">{{ turnCues[phase].note }}</span>
+                  <span class="cue-meter" aria-hidden="true">
+                    <span class="cue-level" [style.transform]="'scaleX(' + recorder.level() + ')'"></span>
+                  </span>
+                </div>
+              }
               <div class="timer" aria-live="off">
                 <span class="dot" aria-hidden="true"></span>
                 {{ formatDuration(recorder.elapsedMs()) }}
@@ -75,7 +84,8 @@
                 @if (recorder.state() === 'starting') {
                   Waiting for the microphone…
                 } @else {
-                  Put the phone between you and tap to record. Speak English!
+                  Put the phone between you and tap to record. Take turns: answer when the screen
+                  says <strong>Speak</strong> - the short pause helps tell your voices apart. Speak English!
                 }
               </p>
             }
