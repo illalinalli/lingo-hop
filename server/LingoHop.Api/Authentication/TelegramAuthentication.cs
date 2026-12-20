@@ -12,6 +12,15 @@ public static class TelegramAuthentication
     /// </summary>
     public const string AuthorizationPrefix = "tma ";
 
+    /// <summary>SignalR hubs live under this path.</summary>
+    public const string HubsPathPrefix = "/hubs";
+
+    /// <summary>How the SignalR client sends its access token - the initData - in a header.</summary>
+    public const string BearerPrefix = "Bearer ";
+
+    /// <summary>How the SignalR client sends its access token on WebSockets, which take no headers.</summary>
+    public const string HubAccessTokenQuery = "access_token";
+
     /// <summary>Alternative header for clients that cannot set <c>Authorization</c>.</summary>
     public const string InitDataHeader = "X-Telegram-Init-Data";
 

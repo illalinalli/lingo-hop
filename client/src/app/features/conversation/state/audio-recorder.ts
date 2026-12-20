@@ -260,7 +260,8 @@ function rootMeanSquare(samples: Float32Array): number {
   return Math.sqrt(sum / samples.length);
 }
 
-function describeMicrophoneError(error: unknown): string {
+/** What to tell the learner when `getUserMedia` fails. */
+export function describeMicrophoneError(error: unknown): string {
   const name = error instanceof DOMException ? error.name : '';
   switch (name) {
     case 'NotAllowedError':

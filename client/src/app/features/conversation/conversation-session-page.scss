@@ -53,6 +53,30 @@
   box-shadow: none;
 }
 
+.start-options {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
+
+.start-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.start-label {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--lh-ink-soft);
+}
+
+.round-button.live-button {
+  background: var(--lh-gold-soft);
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.25);
+}
+
 .round-button.stop {
   background: var(--lh-red);
   box-shadow: 0 8px 18px -6px rgba(201, 106, 106, 0.7);
@@ -233,6 +257,17 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--lh-faint);
+}
+
+/* The live line still being recognised: it can change until it is final. */
+.turn.interim {
+  border-left-style: dashed;
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+.turn.interim .line {
+  font-style: italic;
 }
 
 .line {

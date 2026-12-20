@@ -57,8 +57,29 @@ public sealed class TelegramAuthenticationHandler(
             return authorization[TelegramAuthentication.AuthorizationPrefix.Length..].Trim();
         }
 
-        return Request.Headers[TelegramAuthentication.InitDataHeader].ToString() is { Length: > 0 } header
-            ? header
+        if (Request.Headers[TelegramAuthentication.InitDataHeader].ToString() is { Length: > 0 } header)
+        {
+            return header;
+        }
+
+        return Request.Path.StartsWithSegments(TelegramAuthentication.HubsPathPrefix) ? ReadHubInitData() : null;
+    }
+
+    /// <summary>
+    /// The SignalR client sends what its <c>accessTokenFactory</c> returns - here the initData - as
+    /// <c>Authorization: Bearer</c> where it can, and as <c>access_token</c> in the query on
+    /// WebSockets, which browsers open without custom headers. Accepted on hub routes only.
+    /// </summary>
+    private string? ReadHubInitData()
+    {
+        var authorization = Request.Headers.Authorization.ToString();
+        if (authorization.StartsWith(TelegramAuthentication.BearerPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return authorization[TelegramAuthentication.BearerPrefix.Length..].Trim();
+        }
+
+        return Request.Query[TelegramAuthentication.HubAccessTokenQuery].ToString() is { Length: > 0 } token
+            ? token
             : null;
     }
 

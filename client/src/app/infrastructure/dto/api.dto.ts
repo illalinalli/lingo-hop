@@ -204,3 +204,20 @@ export interface ConversationDto extends ConversationSummaryDto {
 export interface CreateConversationDto {
   participantIds: string[];
 }
+
+/** `Interim` from the live-conversation hub. */
+export interface LiveInterimDto {
+  speaker: number;
+  speakerLabel: string;
+  text: string;
+}
+
+/** `Final` from the live-conversation hub: an utterance already saved to the transcript. */
+export interface LiveUtteranceDto {
+  id: string;
+  speaker: number;
+  speakerLabel: string;
+  text: string;
+  startMs: number;
+  endMs: number;
+}

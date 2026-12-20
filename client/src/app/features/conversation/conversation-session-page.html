@@ -31,7 +31,71 @@
     </div>
   </section>
 
-  @if (store.canRecord() || store.isUploading()) {
+  @if (live.isActive()) {
+    <section class="section">
+      <h2 class="section-title">Live</h2>
+
+      <div class="recorder live">
+        <div class="timer" aria-live="off">
+          <span class="dot" aria-hidden="true"></span>
+          {{ formatDuration(live.elapsedMs()) }}
+        </div>
+        <button
+          type="button"
+          class="round-button stop"
+          aria-label="Stop live transcription"
+          [disabled]="live.state() === 'stopping'"
+          (click)="stopLive()"
+        >
+          <span class="square" aria-hidden="true"></span>
+        </button>
+        <p class="recorder-note">
+          @switch (live.state()) {
+            @case ('connecting') {
+              Connecting…
+            }
+            @case ('stopping') {
+              Saving the last words…
+            }
+            @default {
+              Live - speak English. Tap to stop.
+            }
+          }
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Transcript</h2>
+
+      @if (live.turns().length === 0 && !live.interim()) {
+        <p class="hint">Start talking - lines appear here as you speak.</p>
+      }
+
+      <ol class="transcript" aria-live="polite">
+        @for (turn of live.turns(); track $index) {
+          <li class="turn" [class]="toneOf(turn.speakerLabel, live.speakers())">
+            <div class="turn-head">
+              <span class="speaker">{{ turn.speakerLabel }}</span>
+              <span class="time">{{ formatDuration(turn.startMs) }}</span>
+            </div>
+            @for (line of turn.lines; track $index) {
+              <p class="line">{{ line }}</p>
+            }
+          </li>
+        }
+        @if (live.interim(); as interim) {
+          <li class="turn interim" [class]="toneOf(interim.speakerLabel, live.speakers())" aria-live="off">
+            <div class="turn-head">
+              <span class="speaker">{{ interim.speakerLabel }}</span>
+            </div>
+            <p class="line">{{ interim.text }}</p>
+          </li>
+        }
+      </ol>
+      <div #liveEnd></div>
+    </section>
+  } @else if (store.canRecord() || store.canGoLive() || store.isUploading()) {
     <section class="section">
       <h2 class="section-title">Recording</h2>
 
@@ -71,29 +135,56 @@
               </div>
             }
             @default {
-              <button
-                type="button"
-                class="round-button"
-                aria-label="Start recording"
-                [disabled]="recorder.state() === 'starting' || !recorder.isSupported"
-                (click)="record()"
-              >
-                🎙️
-              </button>
+              <div class="start-options">
+                @if (store.canRecord()) {
+                  <div class="start-option">
+                    <button
+                      type="button"
+                      class="round-button"
+                      aria-label="Start recording"
+                      [disabled]="recorder.state() === 'starting' || !recorder.isSupported"
+                      (click)="record()"
+                    >
+                      🎙️
+                    </button>
+                    <span class="start-label">Record</span>
+                  </div>
+                }
+                @if (store.canGoLive()) {
+                  <div class="start-option">
+                    <button
+                      type="button"
+                      class="round-button live-button"
+                      aria-label="Start live transcription"
+                      [disabled]="recorder.state() === 'starting' || !live.isSupported"
+                      (click)="goLive()"
+                    >
+                      💬
+                    </button>
+                    <span class="start-label">Live</span>
+                  </div>
+                }
+              </div>
               <p class="recorder-note">
                 @if (recorder.state() === 'starting') {
                   Waiting for the microphone…
+                } @else if (conversation.status === 'Live') {
+                  Someone is transcribing this conversation live. If that was you and it got cut
+                  off, tap <strong>Live</strong> to carry on.
                 } @else {
                   Put the phone between you and tap to record. Take turns: answer when the screen
-                  says <strong>Your turn</strong> - the short pause helps tell your voices apart. Speak English!
+                  says <strong>Your turn</strong> - the short pause helps tell your voices apart. Or
+                  tap <strong>Live</strong> to see the transcript as you speak. Speak English!
                 }
               </p>
             }
           }
 
-          @if (recorder.error()) {
+          @if (live.error()) {
+            <p class="hint error" role="alert">{{ live.error() }}</p>
+          } @else if (recorder.error()) {
             <p class="hint error" role="alert">{{ recorder.error() }}</p>
-          } @else if (!recorder.isSupported) {
+          } @else if (!recorder.isSupported && !live.isSupported) {
             <p class="hint error">Recording is not supported in this browser.</p>
           }
 
@@ -114,16 +205,20 @@
     </section>
   }
 
-  @if (conversation.status === 'Ready') {
+  @if (!live.isActive() && (conversation.status === 'Ready' || (conversation.status === 'Live' && store.turns().length > 0))) {
     <section class="section">
       <h2 class="section-title">Transcript</h2>
+
+      @if (live.error() && conversation.status === 'Ready') {
+        <p class="hint error" role="alert">{{ live.error() }}</p>
+      }
 
       @if (store.turns().length === 0) {
         <p class="hint">No speech was recognised in the recording.</p>
       } @else {
         <ol class="transcript">
           @for (turn of store.turns(); track $index) {
-            <li class="turn" [class]="toneOf(turn.speakerLabel)">
+            <li class="turn" [class]="toneOf(turn.speakerLabel, store.speakers())">
               <div class="turn-head">
                 <span class="speaker">{{ turn.speakerLabel }}</span>
                 <span class="time">{{ formatDuration(turn.startMs) }}</span>

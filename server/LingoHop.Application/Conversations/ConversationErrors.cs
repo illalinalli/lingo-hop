@@ -46,6 +46,12 @@ public static class ConversationErrors
     public static Error TranscriptionInProgress() =>
         Error.Conflict("conversation.processing", "This conversation's recording is already being transcribed.");
 
+    public static Error LiveInProgress() =>
+        Error.Conflict("conversation.live", "Someone is already transcribing this conversation live.");
+
+    public static Error LiveTranscriptionFailed() =>
+        Error.Unavailable("conversation.live_failed", "Live transcription stopped working. Try again in a moment.");
+
     public static Error TranscriptionUnavailable() =>
         Error.Unavailable("conversation.transcription_unavailable", "Transcription is not set up on this server.");
 }

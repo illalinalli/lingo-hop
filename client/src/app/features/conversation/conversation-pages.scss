@@ -116,6 +116,11 @@
   background: var(--lh-gold-soft);
 }
 
+.status.Live {
+  color: var(--lh-red);
+  background: var(--lh-red-soft);
+}
+
 .status.Ready {
   color: var(--lh-green-deep);
   background: var(--lh-green-soft);

@@ -62,5 +62,7 @@ internal sealed class ConversationSessionConfiguration : IEntityTypeConfiguratio
         builder.Ignore(session => session.DomainEvents);
         builder.Ignore(session => session.Transcript);
         builder.Ignore(session => session.CanAcceptRecording);
+        builder.Ignore(session => session.CanStartLive);
+        builder.Ignore(session => session.TranscriptEndMs);
     }
 }

@@ -1,5 +1,6 @@
 using LingoHop.Api.Authentication;
 using LingoHop.Api.ErrorHandling;
+using LingoHop.Api.Hubs;
 using LingoHop.Api.OpenApi;
 using LingoHop.Application;
 using LingoHop.Application.Abstractions.Security;
@@ -8,6 +9,7 @@ using LingoHop.Infrastructure.Persistence;
 using LingoHop.Infrastructure.Telegram;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -29,9 +31,19 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<HubCallerUser>();
 builder.Services.AddScoped<ICurrentTelegramUser, HttpCurrentTelegramUser>();
 
 builder.Services.AddControllers();
+
+builder.Services.AddSignalR(options =>
+{
+    options.AddFilter<HubCallerUserFilter>();
+
+    // Live audio arrives in ~100 ms chunks while the Deepgram stream opens; room for a few
+    // seconds of them, so the client can start talking before the server is ready.
+    options.StreamBufferCapacity = 64;
+});
 
 builder.Services
     .AddAuthentication(TelegramAuthentication.SchemeName)
@@ -99,6 +111,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<LiveConversationHub>(LiveConversationHub.Path);
 
 // Liveness: the process is up.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
