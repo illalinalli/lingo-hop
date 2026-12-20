@@ -75,6 +75,8 @@ internal sealed class DeepgramTranscriptionService(
         var utterances = body?.Results?.Utterances
                          ?? throw new TranscriptionFailedException("Deepgram's answer had no utterances.");
 
+        LogSpeakers(request.RequestUri, body);
+
         return
         [
             .. utterances
@@ -91,6 +93,34 @@ internal sealed class DeepgramTranscriptionService(
         $"v1/listen?model={Uri.EscapeDataString(_options.Model)}" +
         "&language=en&diarize=true&utterances=true&punctuate=true&smart_format=true";
 
+    /// <summary>
+    /// Logs the speaker numbers Deepgram returned - never the words - so a transcript that comes
+    /// back with a single speaker can be told apart from a parsing mistake.
+    /// </summary>
+    private void LogSpeakers(Uri? requestUri, DeepgramResponse body)
+    {
+        var utterances = body.Results?.Utterances ?? [];
+        var words = body.Results?.Channels?.FirstOrDefault()?.Alternatives?.FirstOrDefault()?.Words ?? [];
+
+        logger.LogInformation(
+            "Deepgram diarization for request {RequestId} ({Query}): utterance speakers [{UtteranceSpeakers}]; " +
+            "word speakers {WordSpeakers} over {WordCount} words; utterances mixing speakers: {MixedUtterances}",
+            body.Metadata?.RequestId,
+            requestUri?.Query,
+            string.Join(",", utterances.Select(u => u.Speaker?.ToString() ?? "null")),
+            Histogram(words.Select(word => word.Speaker)),
+            words.Count,
+            utterances.Count(u => (u.Words ?? []).Select(word => word.Speaker).Distinct().Count() > 1));
+    }
+
+    private static string Histogram(IEnumerable<int?> speakers) =>
+        "{" + string.Join(
+            ", ",
+            speakers
+                .GroupBy(speaker => speaker)
+                .OrderBy(group => group.Key ?? -1)
+                .Select(group => $"{group.Key?.ToString() ?? "null"}: {group.Count()}")) + "}";
+
     private static int ToMilliseconds(double seconds) =>
         (int)Math.Clamp(Math.Round(seconds * 1000), 0, int.MaxValue);
 
@@ -99,14 +129,33 @@ internal sealed class DeepgramTranscriptionService(
 
     // Only the parts of Deepgram's answer this adapter reads.
     private sealed record DeepgramResponse(
+        [property: JsonPropertyName("metadata")] DeepgramMetadata? Metadata,
         [property: JsonPropertyName("results")] DeepgramResults? Results);
 
+    private sealed record DeepgramMetadata(
+        [property: JsonPropertyName("request_id")] string? RequestId);
+
     private sealed record DeepgramResults(
+        [property: JsonPropertyName("channels")] IReadOnlyList<DeepgramChannel>? Channels,
         [property: JsonPropertyName("utterances")] IReadOnlyList<DeepgramUtterance>? Utterances);
+
+    private sealed record DeepgramChannel(
+        [property: JsonPropertyName("alternatives")] IReadOnlyList<DeepgramAlternative>? Alternatives);
+
+    private sealed record DeepgramAlternative(
+        [property: JsonPropertyName("words")] IReadOnlyList<DeepgramWord>? Words);
 
     private sealed record DeepgramUtterance(
         [property: JsonPropertyName("start")] double Start,
         [property: JsonPropertyName("end")] double End,
         [property: JsonPropertyName("transcript")] string? Transcript,
+        [property: JsonPropertyName("speaker")] int? Speaker,
+        [property: JsonPropertyName("words")] IReadOnlyList<DeepgramWord>? Words);
+
+    private sealed record DeepgramWord(
+        [property: JsonPropertyName("word")] string? Word,
+        [property: JsonPropertyName("punctuated_word")] string? PunctuatedWord,
+        [property: JsonPropertyName("start")] double Start,
+        [property: JsonPropertyName("end")] double End,
         [property: JsonPropertyName("speaker")] int? Speaker);
 }
