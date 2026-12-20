@@ -1,5 +1,7 @@
 # LingoHop
 
+[![CI](https://github.com/illalinalli/lingo-hop/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/illalinalli/lingo-hop/actions/workflows/ci.yml)
+
 A Telegram Mini App for learning English words with flashcards.
 
 **Try it live: [t.me/lingohop_bot/learn](https://t.me/lingohop_bot/learn)**

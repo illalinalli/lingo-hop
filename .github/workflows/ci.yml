@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: .NET (restore, build, test)
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # Projects target net10.0 (server/Directory.Build.props); the
+          # Dockerfile builds with the 10.0 SDK as well.
+          dotnet-version: 10.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('server/Directory.Packages.props', 'server/**/*.csproj', 'server/Directory.Build.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore LingoHop.slnx
+
+      - name: Build
+        run: dotnet build LingoHop.slnx --no-restore --configuration Release
+
+      # The solution has no test projects yet; dotnet test is then a no-op
+      # that exits 0. It starts running tests as soon as a test project is
+      # added to LingoHop.slnx.
+      - name: Test
+        run: dotnet test LingoHop.slnx --no-build --configuration Release
+
+  client:
+    name: Angular (install, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Angular 21 supports Node ^20.19 || ^22.12 || ^24; the Dockerfile
+          # builds the client on node:22.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # angular.json has no "test" target yet (no test runner installed, no
+      # spec files), so `ng test` would fail with "Cannot determine project
+      # or target". Run the tests once, headless and without watch mode, as
+      # soon as a test target exists; until then report that they are skipped.
+      - name: Test
+        run: |
+          if node -e "const p=require('./angular.json').projects;process.exit(Object.values(p).some(x=>x.architect&&x.architect.test)?0:1)"; then
+            npx ng test --watch=false
+          else
+            echo "::notice title=Client tests skipped::angular.json defines no test target, so there are no client tests to run."
+          fi
+
+      - name: Build
+        run: npx ng build
