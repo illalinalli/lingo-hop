@@ -300,8 +300,8 @@ public sealed class ClaudeTutorModelTests
     [Fact]
     public void The_examples_for_the_real_claude_make_sense()
     {
-        Assert.Equal(32, CorrectionExamples.All.Count);
-        Assert.Equal(32, CorrectionExamples.All.Select(example => example.Said).Distinct().Count());
+        Assert.Equal(33, CorrectionExamples.All.Count);
+        Assert.Equal(33, CorrectionExamples.All.Select(example => example.Said).Distinct().Count());
         foreach (var example in CorrectionExamples.All)
         {
             var isMistake = example.Wrong is not null;

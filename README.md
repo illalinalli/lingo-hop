@@ -188,7 +188,7 @@ dotnet test LingoHop.slnx
 npm --prefix client test -- --watch=false
 ```
 
-One check is left out of these, because it asks the real Claude and **costs about a cent**: 32 example
+One check is left out of these, because it asks the real Claude and **costs about a cent**: 33 example
 sentences, to see if it finds the mistakes and leaves good English alone. It needs the Claude key:
 
 ```bash

@@ -59,6 +59,7 @@ public static class CorrectionExamples
         new("yes i do i really like it") { Question = "Do you like music?" },
         new("Pizza and ice cream.") { Question = "What do you like to eat?" },
         new("No, I haven't.") { Question = "Have you ever been to London?" },
+        new("Can I say much sugar?") { Question = "Do you like sweet coffee?" },
         new("I goed, sorry, I went to school by bus."),
         new("I'm gonna visit my grandma on Sunday."),
         new("My favourite colour is blue, and I live in a flat."),
