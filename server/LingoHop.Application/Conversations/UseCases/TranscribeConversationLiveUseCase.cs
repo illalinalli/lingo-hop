@@ -20,7 +20,7 @@ public sealed class TranscribeConversationLiveUseCase(
     ICurrentLearner currentLearner,
     IConversationSessionRepository conversations,
     ILiveTranscriptionService transcription,
-    LiveConversationRegistry registry,
+    ActiveTranscriptionRegistry registry,
     IUnitOfWork unitOfWork)
 {
     /// <summary>A live stream is stopped after this long, so a forgotten phone does not run up the bill.</summary>

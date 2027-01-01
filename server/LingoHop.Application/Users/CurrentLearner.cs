@@ -34,9 +34,7 @@ internal sealed class CurrentLearner(
         var user = await users.FindByTelegramIdAsync(telegramId, cancellationToken);
         if (user is null)
         {
-            user = User.Register(telegramId, profile, clock.UtcNow);
-            users.Add(user);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            user = await RegisterAsync(telegramId, profile, cancellationToken);
         }
         else if (user.RefreshProfile(profile))
         {
@@ -47,5 +45,37 @@ internal sealed class CurrentLearner(
 
         _cached = user;
         return user;
+    }
+
+    /// <summary>
+    /// The first screen sends several requests at once, and each of them may find no user yet.
+    /// One wins the insert; the others use the user it created.
+    /// </summary>
+    private async Task<User> RegisterAsync(
+        TelegramUserId telegramId,
+        TelegramProfile profile,
+        CancellationToken cancellationToken)
+    {
+        var user = User.Register(telegramId, profile, clock.UtcNow);
+        users.Add(user);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return user;
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            // Otherwise the next save of this request would try to insert it again.
+            users.Discard(user);
+
+            var registered = await users.FindByTelegramIdAsync(telegramId, cancellationToken);
+            if (registered is null)
+            {
+                throw;
+            }
+
+            return registered;
+        }
     }
 }

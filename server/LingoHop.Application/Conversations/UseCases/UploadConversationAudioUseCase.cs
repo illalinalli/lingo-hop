@@ -22,6 +22,7 @@ public sealed class UploadConversationAudioUseCase(
     IUserRepository users,
     IConversationSessionRepository conversations,
     ITranscriptionService transcription,
+    ActiveTranscriptionRegistry registry,
     IUnitOfWork unitOfWork)
 {
     public async Task<Result<ConversationDto>> ExecuteAsync(
@@ -54,6 +55,26 @@ public sealed class UploadConversationAudioUseCase(
                 : ConversationErrors.TranscriptionInProgress();
         }
 
+        if (!registry.TryClaim(sessionId))
+        {
+            return ConversationErrors.TranscriptionInProgress();
+        }
+
+        try
+        {
+            return await TranscribeAsync(session, command, cancellationToken);
+        }
+        finally
+        {
+            registry.Release(sessionId);
+        }
+    }
+
+    private async Task<Result<ConversationDto>> TranscribeAsync(
+        ConversationSession session,
+        UploadConversationAudioCommand command,
+        CancellationToken cancellationToken)
+    {
         // Claim the session before the slow part, so a second upload racing this one is
         // refused instead of transcribing the conversation twice.
         session.BeginProcessing();
@@ -82,14 +103,14 @@ public sealed class UploadConversationAudioUseCase(
                     utterance.EndMs)),
             ]);
         }
-        catch (Exception exception) when (exception is TranscriptionFailedException or OperationCanceledException)
+        catch (Exception exception)
         {
-            // Never leave the session stuck in Processing - not even when the learner closed the
-            // app mid-upload - so it can be retried.
+            // Never leave the session stuck in Processing, whatever went wrong - the learner may
+            // also have closed the app mid-upload - so it can be retried.
             session.FailTranscription();
             await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
-            if (exception is OperationCanceledException)
+            if (exception is not TranscriptionFailedException)
             {
                 throw;
             }

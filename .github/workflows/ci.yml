@@ -42,9 +42,6 @@ jobs:
       - name: Build
         run: dotnet build LingoHop.slnx --no-restore --configuration Release
 
-      # The solution has no test projects yet; dotnet test is then a no-op
-      # that exits 0. It starts running tests as soon as a test project is
-      # added to LingoHop.slnx.
       - name: Test
         run: dotnet test LingoHop.slnx --no-build --configuration Release
 
@@ -68,17 +65,8 @@ jobs:
       - name: Install
         run: npm ci
 
-      # angular.json has no "test" target yet (no test runner installed, no
-      # spec files), so `ng test` would fail with "Cannot determine project
-      # or target". Run the tests once, headless and without watch mode, as
-      # soon as a test target exists; until then report that they are skipped.
       - name: Test
-        run: |
-          if node -e "const p=require('./angular.json').projects;process.exit(Object.values(p).some(x=>x.architect&&x.architect.test)?0:1)"; then
-            npx ng test --watch=false
-          else
-            echo "::notice title=Client tests skipped::angular.json defines no test target, so there are no client tests to run."
-          fi
+        run: npx ng test --watch=false
 
       - name: Build
         run: npx ng build
