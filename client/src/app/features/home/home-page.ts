@@ -57,6 +57,11 @@ export default class HomePage {
     await this.router.navigate(['/decks', deckId]);
   }
 
+  protected async talkToTutor(): Promise<void> {
+    this.telegram.tap();
+    await this.router.navigate(['/tutor']);
+  }
+
   protected async createDeck(): Promise<void> {
     this.telegram.tap();
     await this.router.navigate(['/decks/new']);

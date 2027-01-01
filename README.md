@@ -53,7 +53,7 @@ Api → Application → Domain
 ```
 server/
 ├── LingoHop.Domain/          # business rules: User, Deck, StudySession, Friendship,
-│                             # ConversationSession aggregates
+│                             # ConversationSession, TutorSession aggregates
 ├── LingoHop.Application/     # use cases and DTOs
 ├── LingoHop.Infrastructure/  # PostgreSQL, Telegram, Deepgram adapters
 ├── LingoHop.Api/             # REST API, live hub and composition root
@@ -132,6 +132,47 @@ dotnet user-secrets set "Deepgram:ApiKey" "<your key>" --project server/LingoHop
 
 In production, set the `Deepgram__ApiKey` environment variable.
 
+**Tutor.** A voice tutor: the learner talks, the tutor answers out loud and shows corrections. In
+development (`Tutor:UseFake`) test parts stand in for the two services that cost money, until you
+switch those on: the test AI model only repeats what it heard, and the test recognizer hears that you
+speak, not what. Elsewhere the tutor is available only with both services. `Tutor:LearnerDailyMinutes`
+and `Tutor:AppDailyMinutes` limit how long it can be talked to a day.
+
+The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), run by
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It is free (both Apache 2.0), works without the
+internet and sends nothing anywhere. It needs about 600 MB of memory and its files in
+`models/kokoro` (350 MB, not in Git). Without them the tutor hums. To download them, from the
+repository root:
+
+```powershell
+mkdir models/kokoro
+curl.exe -L -o models/voice.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2
+curl.exe -L -o models/numbers.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/english-tn.tar.bz2
+tar.exe -xf models/voice.tar.bz2 -C models/kokoro --strip-components 1 --exclude "*/dict" --exclude "*/espeak-ng-data"
+tar.exe -xf models/numbers.tar.bz2 -C models/kokoro --strip-components 1 english-tn/english_tn.fst
+```
+
+Voice, speed and processor threads are set in `Tutor:Kokoro`.
+
+To really understand the learner it can listen with [Deepgram Flux](https://developers.deepgram.com/docs/flux/quickstart).
+**This costs money for every minute of a conversation**, also while nobody speaks, so it has its own
+switch and a saved key alone does not turn it on. With the key from above:
+
+```bash
+dotnet user-secrets set "Tutor:Deepgram:Enabled" "true" --project server/LingoHop.Api
+```
+
+Set it to `false` to stop. Recordings are kept out of Deepgram's training (`AllowTraining`).
+
+Answers and corrections can come from [Claude Haiku 5.5](https://platform.claude.com/docs/en/about-claude/models/overview).
+**This costs money for every turn**, so it has its own switch too. The key comes from the
+[Claude Console](https://platform.claude.com/):
+
+```bash
+dotnet user-secrets set "Tutor:Claude:ApiKey" "YOUR_CLAUDE_API_KEY" --project server/LingoHop.Api
+dotnet user-secrets set "Tutor:Claude:Enabled" "true" --project server/LingoHop.Api
+```
+
 **New migration:**
 
 ```bash
@@ -147,8 +188,15 @@ dotnet test LingoHop.slnx
 npm --prefix client test -- --watch=false
 ```
 
-The server tests cover the domain rules, Telegram sign-in, learner registration and recorded
-conversations; they need no database or network. The client tests cover the turn-taking cue
+One check is left out of these, because it asks the real Claude and **costs about a cent**: 31 example
+sentences, to see if it finds the mistakes and leaves good English alone. It needs the Claude key:
+
+```bash
+dotnet test server/LingoHop.Tests --filter "FullyQualifiedName~CorrectionEvaluation" --logger "console;verbosity=detailed" -- xUnit.Explicit=only
+```
+
+The server tests cover the domain rules, Telegram sign-in, learner registration, recorded
+conversations and the tutor; they need no database or network. The client tests cover the turn-taking cue
 and the data mapping. CI runs both on every pull request.
 
 ---
@@ -187,6 +235,13 @@ Full description — Swagger UI: `http://localhost:5198/swagger`.
 | POST | `/api/conversations` | start a conversation with friends |
 | GET | `/api/conversations/{sessionId}` | a conversation with its transcript |
 | POST | `/api/conversations/{sessionId}/audio` | send the recording to transcribe (max 25 MB) |
+| PUT | `/api/users/me/english-level` | English level the tutor speaks at, A1–C2 |
+| GET | `/api/tutor` | whether the tutor is available, talking time left today |
+| GET | `/api/tutor/sessions` | my conversations with the tutor |
+| POST | `/api/tutor/sessions` | start a conversation on a topic |
+| GET | `/api/tutor/sessions/{sessionId}` | what was said, with corrections |
+| DELETE | `/api/tutor/sessions/{sessionId}` | delete a conversation |
+| SignalR | `/hubs/tutor` | talk with the tutor by voice |
 | GET | `/health`, `/health/ready` | liveness / readiness |
 
 Live transcription uses a SignalR hub instead: `/hubs/live-conversation?sessionId=…`.

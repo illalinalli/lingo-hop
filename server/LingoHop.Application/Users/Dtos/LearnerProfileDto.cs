@@ -38,6 +38,9 @@ public sealed record LearnerProfileDto
 
     public required int DailyGoalCards { get; init; }
 
+    /// <summary>English level the tutor speaks at, <c>A1</c> to <c>C2</c>.</summary>
+    public required string EnglishLevel { get; init; }
+
     public required int CardsReviewedToday { get; init; }
 
     public required bool DailyGoalCompleted { get; init; }

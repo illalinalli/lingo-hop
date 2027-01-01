@@ -2,6 +2,7 @@ import { ConversationStatus } from '../../domain/models/conversation.model';
 import { PartOfSpeech } from '../../domain/models/deck.model';
 import { FriendRelation } from '../../domain/models/friend.model';
 import { StudySessionStatus } from '../../domain/models/study-session.model';
+import { TutorTopic } from '../../domain/models/tutor.model';
 
 /**
  * Wire shapes exactly as the API sends them - dates are ISO strings here and become
@@ -221,3 +222,44 @@ export interface LiveUtteranceDto {
   startMs: number;
   endMs: number;
 }
+
+/** Tutor. */
+
+export interface TutorStatusDto {
+  isAvailable: boolean;
+  hasTestParts: boolean;
+  dailyLimitSeconds: number;
+  remainingTodaySeconds: number;
+  topics: TutorTopic[];
+}
+
+export interface TutorSessionSummaryDto {
+  id: string;
+  topic: TutorTopic;
+  createdAtUtc: string;
+  lastTurnAtUtc: string;
+}
+
+export interface TutorSessionDto extends TutorSessionSummaryDto {
+  turns: TutorTurnDto[];
+}
+
+export interface TutorTurnDto {
+  id: string;
+  speaker: 'Learner' | 'Tutor';
+  text: string;
+  wasInterrupted: boolean;
+  saidAtUtc: string;
+  corrections: TutorCorrectionDto[];
+}
+
+export interface TutorCorrectionDto {
+  original: string;
+  corrected: string;
+  explanation: string;
+  explanationRussian?: string | null;
+}
+
+/** One item of the stream to the tutor hub: microphone audio, or how far an answer was played. */
+export type TutorTalkMessageDto =
+  { audio: string } | { reply: number; playedMs: number; isOver: boolean };

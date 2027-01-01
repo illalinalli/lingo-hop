@@ -60,6 +60,13 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         });
 
         builder.Property(user => user.DailyGoalCards).HasColumnName("daily_goal_cards");
+
+        builder.Property(user => user.EnglishLevel)
+            .HasColumnName("english_level")
+            .HasMaxLength(2)
+            .HasConversion<string>()
+            .IsRequired();
+
         builder.Property(user => user.CreatedAtUtc).HasColumnName("created_at_utc");
 
         builder.Property(user => user.InviteCode)

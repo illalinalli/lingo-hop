@@ -6,11 +6,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageVersion Include="Anthropic" Version="13.25.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.5" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.5" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.5" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.5" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.5" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.5" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.5" />
@@ -20,6 +22,13 @@
       which carries advisory GHSA-v5pm-xwqc-g5wc. Pinned forward to a patched release.
     -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.11.0" />
+    <!-- Runs the Kokoro voice. All of one version: the native libraries must match the wrapper. -->
+    <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.android-arm64" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.android-x64" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.osx-x64" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-arm64" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x86" Version="2.0.4" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
   </ItemGroup>
 

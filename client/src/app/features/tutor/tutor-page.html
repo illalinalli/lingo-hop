@@ -1,0 +1,43 @@
+@if (store.isLoading()) {
+  <lh-spinner label="Loading the tutor" />
+} @else if (!store.overview()) {
+  <lh-empty-state
+    icon="📡"
+    title="Could not load the tutor"
+    message="Check your connection and try again."
+    actionLabel="Retry"
+    (action)="retry()"
+  />
+} @else {
+  @let overview = store.overview()!;
+
+  @if (!overview.status.isAvailable) {
+    <p class="lead">The tutor is not ready yet. Come back later!</p>
+  } @else {
+    <p class="lead">
+      Talk with your tutor in English. Pick a topic to start.
+      <strong>{{ formatTimeLeft(overview.status.remainingTodaySeconds) }}</strong> left today.
+    </p>
+
+    <div class="topics">
+      @for (topic of overview.status.topics; track topic) {
+        <button type="button" class="topic" [disabled]="store.isStarting()" (click)="start(topic)">
+          <span class="topic-icon" aria-hidden="true">{{ topics[topic].icon }}</span>
+          {{ topics[topic].label }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (overview.sessions.length > 0) {
+    <h2 class="section-title">Earlier conversations</h2>
+    <div class="sessions">
+      @for (session of overview.sessions; track session.id) {
+        <button type="button" class="session" (click)="open(session.id)">
+          <span>{{ topics[session.topic].icon }} {{ topics[session.topic].label }}</span>
+          <span class="when">{{ session.lastTurnAtUtc | date: 'd MMM, HH:mm' }}</span>
+        </button>
+      }
+    </div>
+  }
+}

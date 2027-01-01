@@ -1,22 +1,31 @@
 using LingoHop.Application.Abstractions;
 using LingoHop.Application.Abstractions.Events;
 using LingoHop.Application.Abstractions.Security;
+using LingoHop.Application.Abstractions.Speech;
 using LingoHop.Application.Abstractions.Transcription;
+using LingoHop.Application.Abstractions.Tutoring;
 using LingoHop.Domain.Conversations;
 using LingoHop.Domain.Decks;
 using LingoHop.Domain.Friends;
 using LingoHop.Domain.Study;
+using LingoHop.Domain.Tutoring;
 using LingoHop.Domain.Users;
 using LingoHop.Infrastructure.Events;
 using LingoHop.Infrastructure.Persistence;
 using LingoHop.Infrastructure.Persistence.Repositories;
 using LingoHop.Infrastructure.Randomisation;
+using LingoHop.Infrastructure.Speech;
+using LingoHop.Infrastructure.Speech.Deepgram;
+using LingoHop.Infrastructure.Speech.Kokoro;
 using LingoHop.Infrastructure.Telegram;
 using LingoHop.Infrastructure.Time;
 using LingoHop.Infrastructure.Transcription;
+using LingoHop.Infrastructure.Tutoring;
+using LingoHop.Infrastructure.Tutoring.Claude;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace LingoHop.Infrastructure;
@@ -47,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IStudySessionRepository, StudySessionRepository>();
         services.AddScoped<IFriendshipRepository, FriendshipRepository>();
         services.AddScoped<IConversationSessionRepository, ConversationSessionRepository>();
+        services.AddScoped<ITutorSessionRepository, TutorSessionRepository>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
@@ -78,6 +88,65 @@ public static class DependencyInjection
         // Each stream opens its own WebSocket; the service itself holds no connection.
         services.AddSingleton<ILiveTranscriptionService, DeepgramLiveTranscriptionService>();
 
+        services.AddOptions<TutorOptions>()
+            .Bind(configuration.GetSection(TutorOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddSingleton<ITutorUsage, TutorUsage>();
+
+        services.AddOptions<KokoroOptions>()
+            .Bind(configuration.GetSection(KokoroOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<DeepgramListeningOptions>()
+            .Bind(configuration.GetSection(DeepgramListeningOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<ClaudeOptions>()
+            .Bind(configuration.GetSection(ClaudeOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddSingleton(CreateModel);
+        services.AddSingleton(CreateRecognizer);
+        services.AddSingleton(CreateVoice);
+
         return services;
+    }
+
+    /// <summary>
+    /// Claude only where it was switched on, because it costs money; then it never falls back to
+    /// the fake one, so a missing key shows.
+    /// </summary>
+    private static ITutorModel CreateModel(IServiceProvider provider) =>
+        provider.GetRequiredService<IOptions<ClaudeOptions>>().Value.Enabled
+            ? ActivatorUtilities.CreateInstance<ClaudeTutorModel>(provider)
+            : ActivatorUtilities.CreateInstance<FakeTutorModel>(provider);
+
+    /// <summary>
+    /// Deepgram only where it was switched on, because it costs money; then it never falls back to
+    /// the fake one, so a missing key shows.
+    /// </summary>
+    private static ISpeechRecognizer CreateRecognizer(IServiceProvider provider) =>
+        provider.GetRequiredService<IOptions<DeepgramListeningOptions>>().Value.Enabled
+            ? ActivatorUtilities.CreateInstance<DeepgramSpeechRecognizer>(provider)
+            : ActivatorUtilities.CreateInstance<FakeSpeechRecognizer>(provider);
+
+    /// <summary>Kokoro where its files are; otherwise the fake voice, which only works with UseFake.</summary>
+    private static ISpeechSynthesizer CreateVoice(IServiceProvider provider)
+    {
+        var files = new KokoroModelFiles(provider.GetRequiredService<IOptions<KokoroOptions>>().Value.ModelPath);
+        var missing = files.Missing();
+        if (missing.Count == 0)
+        {
+            return ActivatorUtilities.CreateInstance<KokoroSpeechSynthesizer>(provider);
+        }
+
+        provider.GetRequiredService<ILogger<KokoroSpeechSynthesizer>>().LogWarning(
+            "The tutor has no real voice. Missing: {Missing}. See README, \"Tutor\".", string.Join(", ", missing));
+        return ActivatorUtilities.CreateInstance<FakeSpeechSynthesizer>(provider);
     }
 }

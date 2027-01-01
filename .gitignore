@@ -26,6 +26,9 @@ publish/
 *.suo
 *.userprefs
 
+# The tutor's voice: hundreds of megabytes, downloaded as README says
+/models/
+
 # EF Core migration bundles produced during deployment
 efbundle
 efbundle.exe

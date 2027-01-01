@@ -19,6 +19,12 @@ import {
   StudySessionState,
 } from '../../domain/models/study-session.model';
 import {
+  TutorCorrection,
+  TutorSession,
+  TutorSessionSummary,
+  TutorTurn,
+} from '../../domain/models/tutor.model';
+import {
   CardDto,
   ConversationDto,
   ConversationParticipantDto,
@@ -33,6 +39,10 @@ import {
   StudySessionDto,
   StudySessionStateDto,
   TranscriptSegmentDto,
+  TutorCorrectionDto,
+  TutorSessionDto,
+  TutorSessionSummaryDto,
+  TutorTurnDto,
   UserSearchResultDto,
   UserSummaryDto,
 } from '../dto/api.dto';
@@ -217,4 +227,31 @@ export function toConversation(dto: ConversationDto): Conversation {
     ...toConversationSummary(dto),
     segments: (dto.segments ?? []).map(toTranscriptSegment),
   };
+}
+
+export function toTutorCorrection(dto: TutorCorrectionDto): TutorCorrection {
+  return {
+    original: dto.original,
+    corrected: dto.corrected,
+    explanation: dto.explanation,
+    explanationRussian: optional(dto.explanationRussian),
+  };
+}
+
+export function toTutorTurn(dto: TutorTurnDto): TutorTurn {
+  return {
+    id: dto.id,
+    speaker: dto.speaker,
+    text: dto.text,
+    wasInterrupted: dto.wasInterrupted,
+    corrections: (dto.corrections ?? []).map(toTutorCorrection),
+  };
+}
+
+export function toTutorSessionSummary(dto: TutorSessionSummaryDto): TutorSessionSummary {
+  return { id: dto.id, topic: dto.topic, lastTurnAtUtc: date(dto.lastTurnAtUtc) };
+}
+
+export function toTutorSession(dto: TutorSessionDto): TutorSession {
+  return { ...toTutorSessionSummary(dto), turns: (dto.turns ?? []).map(toTutorTurn) };
 }

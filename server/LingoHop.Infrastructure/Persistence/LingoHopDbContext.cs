@@ -2,13 +2,14 @@ using LingoHop.Domain.Conversations;
 using LingoHop.Domain.Decks;
 using LingoHop.Domain.Friends;
 using LingoHop.Domain.Study;
+using LingoHop.Domain.Tutoring;
 using LingoHop.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace LingoHop.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core mapping of the three aggregates. Configuration lives in
+/// EF Core mapping of the aggregates. Configuration lives in
 /// <c>Persistence/Configurations</c>, one class per aggregate.
 /// </summary>
 public sealed class LingoHopDbContext(DbContextOptions<LingoHopDbContext> options) : DbContext(options)
@@ -25,6 +26,8 @@ public sealed class LingoHopDbContext(DbContextOptions<LingoHopDbContext> option
     public DbSet<Friendship> Friendships => Set<Friendship>();
 
     public DbSet<ConversationSession> ConversationSessions => Set<ConversationSession>();
+
+    public DbSet<TutorSession> TutorSessions => Set<TutorSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

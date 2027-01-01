@@ -58,6 +58,10 @@
       }
     </section>
 
+    @if (store.hasTutor()) {
+      <button type="button" class="secondary tutor" (click)="talkToTutor()">🎙️ Talk to the tutor</button>
+    }
+
     @let featured = store.featuredDeck();
 
     @if (featured) {

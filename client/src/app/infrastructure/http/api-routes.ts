@@ -28,6 +28,11 @@ export function apiRoutes() {
     liveConversationHub: (sessionId: string) =>
       `${base}/hubs/live-conversation?sessionId=${encodeURIComponent(sessionId)}`,
 
+    tutor: `${base}/api/tutor`,
+    tutorSessions: `${base}/api/tutor/sessions`,
+    tutorSession: (sessionId: string) => `${base}/api/tutor/sessions/${sessionId}`,
+    tutorHub: `${base}/hubs/tutor`,
+
     decks: `${base}/api/decks`,
     deck: (deckId: string) => `${base}/api/decks/${deckId}`,
     deckResetProgress: (deckId: string) => `${base}/api/decks/${deckId}/reset-progress`,

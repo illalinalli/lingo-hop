@@ -1,0 +1,117 @@
+@if (store.isLoading() && !store.session()) {
+  <lh-spinner label="Loading the conversation" />
+} @else if (!store.session()) {
+  <lh-empty-state
+    icon="🔍"
+    title="Conversation not found"
+    message="It may have been deleted."
+    actionLabel="Back to the tutor"
+    (action)="back()"
+  />
+} @else {
+  @let topic = topics[store.session()!.topic];
+
+  <section class="talk" [class]="store.state() === 'talking' ? store.phase() : ''">
+    <div class="talk-head">
+      <span>{{ topic.icon }} {{ topic.label }}</span>
+      @if (store.timeLeft() !== null) {
+        <span class="when">{{ formatTimeLeft(store.timeLeft()!) }} left today</span>
+      }
+    </div>
+
+    @switch (store.state()) {
+      @case ('talking') {
+        <div class="cue" role="status" aria-live="polite">
+          <span class="cue-icon" aria-hidden="true">{{ cue().icon }}</span>
+          <span class="cue-title">{{ cue().title }}</span>
+          <span class="cue-note">{{ cue().note }}</span>
+        </div>
+        <div class="buttons">
+          <button
+            type="button"
+            class="button quiet"
+            [disabled]="!store.canInterrupt()"
+            (click)="interrupt()"
+          >
+            ✋ Interrupt
+          </button>
+          <button type="button" class="button stop" (click)="stop()">End</button>
+        </div>
+      }
+      @case ('connecting') {
+        <p class="cue-note">Connecting…</p>
+        <button type="button" class="button quiet" (click)="stop()">Cancel</button>
+      }
+      @case ('ending') {
+        <p class="cue-note">Saving the last words…</p>
+      }
+      @default {
+        <button type="button" class="button" [disabled]="!store.isSupported" (click)="talk()">
+          🎙️ {{ store.turns().length > 0 ? 'Continue talking' : 'Start talking' }}
+        </button>
+        @if (!store.isSupported) {
+          <p class="message" role="alert">Voice is not supported in this browser.</p>
+        }
+      }
+    }
+
+    @if (store.message(); as message) {
+      <p class="message" role="alert">{{ message }}</p>
+    }
+
+    <p class="test-note">
+      @if (store.hasTestParts()) {
+        Test version: some words here are test sentences.
+      } @else {
+        The tutor is an AI and can make mistakes.
+      }
+    </p>
+  </section>
+
+  <ol class="turns" aria-label="What was said">
+    @for (turn of store.turns(); track turn.id) {
+      <li class="turn" [class.tutor]="turn.speaker === 'Tutor'">
+        <span class="speaker">{{ turn.speaker === 'Tutor' ? 'Tutor' : 'You' }}</span>
+        <p class="text">
+          {{ turn.text }}
+          @if (turn.wasInterrupted) {
+            <span class="cut">… (stopped early)</span>
+          }
+        </p>
+        @for (correction of turn.corrections; track $index) {
+          @let key = turn.id + $index;
+          <div class="correction">
+            <p>
+              <s>{{ correction.original }}</s> → <strong>{{ correction.corrected }}</strong>
+            </p>
+            <p class="why">
+              {{
+                isRussian(key) && correction.explanationRussian
+                  ? correction.explanationRussian
+                  : correction.explanation
+              }}
+            </p>
+            @if (correction.explanationRussian) {
+              <button type="button" class="link" (click)="toggleRussian(key)">
+                {{ isRussian(key) ? 'Show in English' : 'Show in Russian' }}
+              </button>
+            }
+          </div>
+        }
+      </li>
+    }
+    @if (store.speaking(); as text) {
+      <li class="turn tutor now">
+        <span class="speaker">Tutor</span>
+        <p class="text">{{ text }}</p>
+      </li>
+    }
+    @if (store.hearing(); as text) {
+      <li class="turn now">
+        <span class="speaker">You</span>
+        <p class="text">{{ text }}</p>
+      </li>
+    }
+  </ol>
+  <div #end></div>
+}
