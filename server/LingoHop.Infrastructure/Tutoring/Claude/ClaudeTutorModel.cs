@@ -28,6 +28,9 @@ internal sealed partial class ClaudeTutorModel : ITutorModel, IDisposable
     /// <summary>Said instead of an answer when Claude declines one.</summary>
     internal const string Declined = "Sorry, I can't talk about that. Let's talk about something else.";
 
+    /// <summary>Room for "um, sorry, I mean" between a mistake and the learner's own correction.</summary>
+    private const int MaxWordsBeforeFix = 5;
+
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CorrectionTimeout = TimeSpan.FromSeconds(30);
 
@@ -174,12 +177,12 @@ internal sealed partial class ClaudeTutorModel : ITutorModel, IDisposable
             return
             [
                 .. (StructuredOutput.Parse<Findings>(json)?.Mistakes ?? [])
-                    .Where(mistake => IsReal(mistake, said))
+                    .Where(mistake => IsReal(mistake, said) && !IsFixedByLearner(mistake, said))
                     .Select(mistake => new TutorModelCorrection(
                         mistake.Original,
                         mistake.Corrected,
                         mistake.Explanation,
-                        HasBrokenWord(mistake.ExplanationRussian) ? null : mistake.ExplanationRussian)),
+                        IsReadable(mistake.ExplanationRussian) ? mistake.ExplanationRussian : null)),
             ];
         }
         catch (Exception exception) when (exception is JsonException or AnthropicException)
@@ -202,13 +205,32 @@ internal sealed partial class ClaudeTutorModel : ITutorModel, IDisposable
     }
 
     /// <summary>
-    /// Claude sometimes writes a word half in Cyrillic and half in Latin letters. Such an
-    /// explanation is left out; the English one is still there.
+    /// Claude sometimes writes a word half in Cyrillic and half in Latin letters, or stops in the
+    /// middle: a quotation mark inside the text also ends it. Such an explanation is left out; the
+    /// English one is still there.
     /// </summary>
-    private static bool HasBrokenWord(string? russian) => MixedLetters().IsMatch(russian ?? "");
+    private static bool IsReadable(string? russian) =>
+        russian is not null && SentenceEnd().IsMatch(russian) && !MixedLetters().IsMatch(russian);
+
+    [GeneratedRegex(@"[.!?…][»”""')]*\s*$")]
+    private static partial Regex SentenceEnd();
 
     [GeneratedRegex(@"\p{IsCyrillic}[A-Za-z\u00C0-\u024F]|[A-Za-z\u00C0-\u024F]\p{IsCyrillic}")]
     private static partial Regex MixedLetters();
+
+    /// <summary>
+    /// "I goed, sorry, I went": the right words follow soon after the wrong ones. Claude is told to
+    /// leave these alone, but often does not. Only soon after, because the same words much later
+    /// have another reason.
+    /// </summary>
+    private static bool IsFixedByLearner(Mistake mistake, string said)
+    {
+        var words = Words(said);
+        var original = Words(mistake.Original);
+        var end = words.IndexOf(original, StringComparison.Ordinal) + original.Length - 1;
+        var corrected = words.IndexOf(Words(mistake.Corrected), end, StringComparison.Ordinal);
+        return corrected >= 0 && words[end..corrected].Count(character => character == ' ') <= MaxWordsBeforeFix;
+    }
 
     /// <summary>The words alone, between single spaces: <c>" i dont know "</c>.</summary>
     private static string Words(string? text)

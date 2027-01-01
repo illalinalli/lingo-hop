@@ -184,7 +184,7 @@ public sealed class ClaudeTutorModelTests
 
         var found = await claude.Model().FindCorrectionsAsync(Request("Yesterday I goed home."), Cancellation);
 
-        Assert.Equal([new TutorModelCorrection("I goed", "I went", "Why", "Почему")], found.Items);
+        Assert.Equal([new TutorModelCorrection("I goed", "I went", "Why", "Почему.")], found.Items);
         Assert.Equal(new TutorTokens(300, 90), found.Tokens);
 
         var body = claude.Requests.Single();
@@ -214,14 +214,36 @@ public sealed class ClaudeTutorModelTests
     }
 
     [Theory]
+    [InlineData("I goed, sorry, I went to school.", "I goed", "I went", false)]
+    [InlineData("I goed, um, sorry, I mean, I went home.", "goed", "went", false)]
+    [InlineData("I goed went home.", "goed", "went", false)]
+    [InlineData("I went home and then I goed to bed.", "I goed", "I went", true)]
+    [InlineData("I goed to school and after that in the evening I went home.", "I goed", "I went", true)]
+    [InlineData("This film is more better than that one.", "more better", "better", true)]
+    public async Task A_mistake_the_learner_fixed_at_once_is_left_out(
+        string said, string original, string corrected, bool isShown)
+    {
+        await using var claude = await FakeClaude.StartAsync(
+            server => server.MessageAsync(Found((original, corrected))));
+
+        var found = await claude.Model().FindCorrectionsAsync(Request(said), Cancellation);
+
+        Assert.Equal(isShown ? 1 : 0, found.Items.Count);
+    }
+
+    [Theory]
     [InlineData("После 'enjoy' нужен глагол с '-ing': I enjoy reading.", true)]
     [InlineData("После she нужно «doesn't», а не don't.", true)]
     [InlineData("После she нужно használать «doesn't».", false)]
+    [InlineData("Нужно сказать «I went».", true)]
+    [InlineData("Говорят: «I went.»", true)]
+    [InlineData("Глагол ", false)] // Cut off where an English word in quotation marks would follow.
+    [InlineData("", false)]
     [InlineData("Hужно сказать went.", false)] // The first letter is a Latin H.
-    public async Task A_russian_explanation_with_a_broken_word_is_left_out(string russian, bool isShown)
+    public async Task A_russian_explanation_that_is_broken_or_cut_off_is_left_out(string russian, bool isShown)
     {
         await using var claude = await FakeClaude.StartAsync(server => server.MessageAsync(
-            Found(("goed", "went")).Replace(JsonSerializer.Serialize("Почему"), JsonSerializer.Serialize(russian))));
+            Found(("goed", "went")).Replace(JsonSerializer.Serialize("Почему."), JsonSerializer.Serialize(russian))));
 
         var found = await claude.Model().FindCorrectionsAsync(Request("I goed home."), Cancellation);
 
@@ -278,8 +300,8 @@ public sealed class ClaudeTutorModelTests
     [Fact]
     public void The_examples_for_the_real_claude_make_sense()
     {
-        Assert.Equal(31, CorrectionExamples.All.Count);
-        Assert.Equal(31, CorrectionExamples.All.Select(example => example.Said).Distinct().Count());
+        Assert.Equal(32, CorrectionExamples.All.Count);
+        Assert.Equal(32, CorrectionExamples.All.Select(example => example.Said).Distinct().Count());
         foreach (var example in CorrectionExamples.All)
         {
             var isMistake = example.Wrong is not null;
@@ -321,7 +343,7 @@ public sealed class ClaudeTutorModelTests
             original = mistake.Original,
             corrected = mistake.Corrected,
             explanation = "Why",
-            explanationRussian = "Почему",
+            explanationRussian = "Почему.",
         }),
     });
 

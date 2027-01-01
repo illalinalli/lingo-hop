@@ -64,13 +64,18 @@ export class SignalRTutorTalkGateway extends TutorTalkGateway {
 
     const input = new Subject<TutorTalkMessageDto>();
     const result = (async () => {
+      let reason: string | null;
       try {
-        await connection.invoke('Talk', sessionId, input);
+        reason = await connection.invoke<string | null>('Talk', sessionId, input);
       } catch (error) {
         await Promise.race([closed, delay(CLOSE_REASON_WAIT_MS)]);
         throw new TutorTalkError(
           serverMessage(closeError) ?? serverMessage(error) ?? 'The connection was lost.',
         );
+      }
+      // The server's way to say why it ended the conversation, such as no time left.
+      if (reason) {
+        throw new TutorTalkError(reason);
       }
     })();
     // An aborted conversation is not asked how it ended; that is not an unhandled error.

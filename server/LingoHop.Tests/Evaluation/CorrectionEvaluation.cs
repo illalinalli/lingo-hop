@@ -57,7 +57,7 @@ public sealed class CorrectionEvaluation(ITestOutputHelper output)
                         ]),
                     cancellationToken);
                 results[index] = (
-                    example.IsPassedBy(found.Items), found, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                    example.IsPassedBy(found.Items) && found.Items.All(IsExplained), found, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             });
 
         foreach (var (example, result) in CorrectionExamples.All.Zip(results))
@@ -74,5 +74,14 @@ public sealed class CorrectionEvaluation(ITestOutputHelper output)
         var tokens = results.Aggregate(default(TutorTokens), (sum, result) => sum + result.Found.Tokens);
         output.WriteLine($"{passed} of {results.Length}; tokens in {tokens.Input}, out {tokens.Output}");
         Assert.True(passed >= Required * results.Length, $"Only {passed} of {results.Length} were right.");
+
+        // Nobody notices a few of these in the number above, and learners cannot use them.
+        var unexplained = results.Sum(result => result.Found.Items.Count(correction => !IsExplained(correction)));
+        Assert.True(unexplained == 0, $"{unexplained} explanations were broken or cut off.");
     }
+
+    /// <summary>In both languages and to the end. The tutor leaves out a Russian text that is not.</summary>
+    private static bool IsExplained(TutorModelCorrection correction) =>
+        correction.ExplanationRussian is not null
+        && correction.Explanation.TrimEnd().TrimEnd('\'', '"', ')', '»', '’') is [.., '.' or '!' or '?'];
 }

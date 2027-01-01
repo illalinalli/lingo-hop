@@ -50,12 +50,13 @@ public static class CorrectionExamples
         new("I depend from my parents.", "from", "on"),
         new("I like very much pizza.", "very much", "pizza very much", "really like"),
         new("I have many homework today.", "many", "a lot of", "much", "lots of"),
+        new("I like coffee with much sugar.", "much", "a lot of", "lots of"),
         new("I am boring because there is nothing to do.", "boring", "bored"),
 
         // Nothing to correct.
         new("I went to the cinema yesterday and I liked the film."),
         new("Um, I usually, uh, I usually get up at seven."),
-        new("yes i do i really like it"),
+        new("yes i do i really like it") { Question = "Do you like music?" },
         new("Pizza and ice cream.") { Question = "What do you like to eat?" },
         new("No, I haven't.") { Question = "Have you ever been to London?" },
         new("I goed, sorry, I went to school by bus."),

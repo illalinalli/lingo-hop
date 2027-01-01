@@ -55,7 +55,8 @@ public sealed record TutorTalkMessage
 /// <summary>
 /// Talking with the tutor by voice. Connect to <c>/hubs/tutor</c> and invoke <c>Talk</c> with one
 /// of the caller's conversations and a stream of <see cref="TutorTalkMessage"/>. Completing the
-/// stream ends the conversation; the invocation returns once the last words are saved.
+/// stream ends the conversation; the invocation returns once the last words are saved, with
+/// what the learner should know when the conversation ended for another reason.
 /// Authenticated like <see cref="LiveConversationHub"/>.
 /// </summary>
 [Authorize]
@@ -63,7 +64,11 @@ public sealed class TutorTalkHub(TalkToTutorUseCase talk, ILogger<TutorTalkHub> 
 {
     public const string Path = "/hubs/tutor";
 
-    public async Task Talk(Guid sessionId, IAsyncEnumerable<TutorTalkMessage> input)
+    /// <returns>
+    /// Why the conversation ended or never began, for the learner; <c>null</c> when they ended it.
+    /// Not an exception: running out of time is normal, and SignalR logs every exception as an error.
+    /// </returns>
+    public async Task<string?> Talk(Guid sessionId, IAsyncEnumerable<TutorTalkMessage> input)
     {
         var result = await talk.ExecuteAsync(
             sessionId,
@@ -71,10 +76,13 @@ public sealed class TutorTalkHub(TalkToTutorUseCase talk, ILogger<TutorTalkHub> 
             new CallerListener(Clients.Caller, logger),
             Context.ConnectionAborted);
 
-        if (!result.IsSuccess)
+        if (result.IsSuccess)
         {
-            throw new HubException(result.Error.Message);
+            return null;
         }
+
+        logger.LogInformation("A tutor conversation ended with {Code}", result.Error.Code);
+        return result.Error.Message;
     }
 
     private static async IAsyncEnumerable<TutorTalkInput> ReadAsync(
