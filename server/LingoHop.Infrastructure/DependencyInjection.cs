@@ -94,6 +94,7 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<ITutorUsage, TutorUsage>();
+        services.AddSingleton<ITutorAccess, TutorAccess>();
 
         services.AddOptions<KokoroOptions>()
             .Bind(configuration.GetSection(KokoroOptions.SectionName))

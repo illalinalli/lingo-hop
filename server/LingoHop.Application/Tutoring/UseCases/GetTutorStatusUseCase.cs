@@ -14,6 +14,7 @@ public sealed class GetTutorStatusUseCase(
     ISpeechRecognizer recognizer,
     ISpeechSynthesizer synthesizer,
     ITutorUsage usage,
+    ITutorAccess access,
     IClock clock)
 {
     public async Task<Result<TutorStatusDto>> ExecuteAsync(CancellationToken cancellationToken = default)
@@ -23,7 +24,8 @@ public sealed class GetTutorStatusUseCase(
 
         return new TutorStatusDto
         {
-            IsAvailable = model.IsAvailable && recognizer.IsAvailable && synthesizer.IsAvailable,
+            IsAvailable = model.IsAvailable && recognizer.IsAvailable && synthesizer.IsAvailable
+                && access.IsAllowed(learner),
             HasTestParts = model.IsFake || recognizer.IsFake,
             DailyLimitSeconds = (int)usage.LearnerDailyLimit.TotalSeconds,
             RemainingTodaySeconds = (int)remaining.TotalSeconds,

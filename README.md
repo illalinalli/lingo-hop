@@ -138,6 +138,10 @@ switch those on: the test AI model only repeats what it heard, and the test reco
 speak, not what. Elsewhere the tutor is available only with both services. `Tutor:LearnerDailyMinutes`
 and `Tutor:AppDailyMinutes` limit how long it can be talked to a day.
 
+Outside development nobody can talk to it until you say who: `Tutor:AllowedTelegramIds` lists Telegram
+ids, as the variables `Tutor__AllowedTelegramIds__0`, `Tutor__AllowedTelegramIds__1` and so on, and
+`Tutor:OpenToEveryone` opens it to all.
+
 The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), run by
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It is free (both Apache 2.0), works without the
 internet and sends nothing anywhere. It needs about 600 MB of memory and its files in

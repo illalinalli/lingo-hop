@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using LingoHop.Application.Abstractions.Speech;
 using LingoHop.Application.Abstractions.Tutoring;
 using LingoHop.Domain.Tutoring;
+using LingoHop.Domain.Users;
 
 namespace LingoHop.Tests.Application;
 
@@ -49,6 +50,11 @@ internal sealed class FakeTutorBrain : ITutorModel
         Error is null
             ? Task.FromResult(new TutorModelCorrections(Corrections, new TutorTokens(50, 10)))
             : Task.FromException<TutorModelCorrections>(Error);
+}
+
+internal sealed class FakeTutorAccess(bool isAllowed = true) : ITutorAccess
+{
+    public bool IsAllowed(User learner) => isAllowed;
 }
 
 internal sealed class FakeTutorUsage : ITutorUsage

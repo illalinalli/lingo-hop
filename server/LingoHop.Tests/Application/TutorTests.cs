@@ -3,6 +3,9 @@ using LingoHop.Application.Tutoring;
 using LingoHop.Application.Tutoring.UseCases;
 using LingoHop.Domain.Tutoring;
 using LingoHop.Domain.Users;
+using LingoHop.Infrastructure.Tutoring;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace LingoHop.Tests.Application;
 
@@ -57,7 +60,8 @@ public sealed class TutorTests
         _usage.Used = TimeSpan.FromMinutes(5);
 
         var result = await new GetTutorStatusUseCase(
-                new FakeCurrentLearner(_learner), _model, new ScriptedRecognizer(), new ScriptedVoice(), _usage, new FakeClock())
+                new FakeCurrentLearner(_learner), _model, new ScriptedRecognizer(), new ScriptedVoice(), _usage,
+                new FakeTutorAccess(), new FakeClock())
             .ExecuteAsync(Cancellation);
 
         Assert.Equal((900, 600), (result.Value.DailyLimitSeconds, result.Value.RemainingTodaySeconds));
@@ -75,10 +79,45 @@ public sealed class TutorTests
                 new ScriptedRecognizer { IsFake = recognizer },
                 new ScriptedVoice(),
                 _usage,
+                new FakeTutorAccess(),
                 new FakeClock())
             .ExecuteAsync(Cancellation);
 
         Assert.Equal(expected, result.Value.HasTestParts);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_allowed_learners_see_the_tutor_as_available(bool isAllowed)
+    {
+        var result = await new GetTutorStatusUseCase(
+                new FakeCurrentLearner(_learner), _model, new ScriptedRecognizer(), new ScriptedVoice(), _usage,
+                new FakeTutorAccess(isAllowed), new FakeClock())
+            .ExecuteAsync(Cancellation);
+
+        Assert.Equal(isAllowed, result.Value.IsAvailable);
+    }
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData("1", null, true)]
+    [InlineData("2", null, false)]
+    [InlineData(null, "true", true)]
+    public void Nobody_is_allowed_until_the_settings_say_so(string? id, string? openToEveryone, bool expected)
+    {
+        var options = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Tutor:AllowedTelegramIds:0"] = id ?? "77",
+                ["Tutor:OpenToEveryone"] = openToEveryone ?? "false",
+            })
+            .Build()
+            .GetSection(TutorOptions.SectionName)
+            .Get<TutorOptions>()!;
+
+        Assert.Equal(expected, new TutorAccess(Options.Create(options)).IsAllowed(_learner));
+        Assert.False(new TutorAccess(Options.Create(new TutorOptions())).IsAllowed(_learner));
     }
 
     [Fact]

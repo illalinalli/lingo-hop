@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { GetTutorSessionUseCase } from '../../../application/tutor/get-tutor-session.use-case';
 import { LoadTutorOverviewUseCase } from '../../../application/tutor/load-tutor-overview.use-case';
 import { TutorPhase, TutorSession, TutorTurn } from '../../../domain/models/tutor.model';
@@ -33,6 +33,7 @@ export class TutorTalkStore {
   private readonly overview = inject(LoadTutorOverviewUseCase);
   private readonly gateway = inject(TutorTalkGateway);
   private readonly devices = inject(TalkDevices);
+  private readonly document = inject(DOCUMENT);
 
   private readonly sessionState = signal<TutorSession | null>(null);
   private readonly loadingState = signal(true);
@@ -79,7 +80,12 @@ export class TutorTalkStore {
   readonly isSupported = this.devices.areSupported;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.cancel());
+    const onVisibility = () => this.endIfHidden();
+    this.document.addEventListener('visibilitychange', onVisibility);
+    inject(DestroyRef).onDestroy(() => {
+      this.document.removeEventListener('visibilitychange', onVisibility);
+      this.cancel();
+    });
   }
 
   async load(sessionId: string): Promise<void> {
@@ -144,6 +150,7 @@ export class TutorTalkStore {
         () => this.endedByServer(run, null),
         (error: unknown) => this.endedByServer(run, describe(error)),
       );
+      this.endIfHidden();
     } catch (error) {
       if (run === this.run) {
         this.close();
@@ -182,6 +189,17 @@ export class TutorTalkStore {
       if (run === this.run) {
         this.close();
       }
+    }
+  }
+
+  /**
+   * With the screen locked or another app in front, a phone may cut off the microphone, while
+   * the talking time still runs. So the conversation ends there, and its words are saved.
+   */
+  private endIfHidden(): void {
+    if (this.document.hidden && this.stateSignal() === 'talking') {
+      this.messageSignal.set('The conversation stopped because you left the app.');
+      void this.end();
     }
   }
 

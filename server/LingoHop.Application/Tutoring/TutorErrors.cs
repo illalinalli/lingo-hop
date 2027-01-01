@@ -15,6 +15,9 @@ public static class TutorErrors
     public static Error Unavailable() =>
         Error.Unavailable("tutor.unavailable", "The tutor is not set up on this server.");
 
+    public static Error NotOpenYet() =>
+        Error.Forbidden("tutor.not_open", "The tutor is not open to everyone yet.");
+
     public static Error AlreadyTalking() =>
         Error.Conflict("tutor.already_talking", "You are already talking to the tutor. End that first, or wait a moment.");
 

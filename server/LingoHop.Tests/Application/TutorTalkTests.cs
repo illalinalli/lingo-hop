@@ -323,6 +323,15 @@ public sealed class TutorTalkTests
         Assert.True(_talks.TryClaim(_learner.Id));
     }
 
+    [Fact]
+    public async Task A_learner_who_is_not_allowed_uses_no_time()
+    {
+        var result = await UseCaseAsync(_learner, isAllowed: false);
+
+        Assert.Equal("tutor.not_open", result.Error?.Code);
+        Assert.Equal(TimeSpan.Zero, _usage.Used);
+    }
+
     private Task<Result> TalkAsync(TutorSession? session = null, TimeSpan? slice = null) =>
         new TutorTalk(
             session ?? _session,
@@ -336,13 +345,14 @@ public sealed class TutorTalkTests
             NullLogger.Instance) { Slice = slice ?? TimeSpan.FromSeconds(10) }
         .RunAsync(_phone.Input, Cancellation);
 
-    private Task<Result> UseCaseAsync(User caller) =>
+    private Task<Result> UseCaseAsync(User caller, bool isAllowed = true) =>
         new TalkToTutorUseCase(
                 new FakeCurrentLearner(caller),
                 new FakeTutorSessions(_session),
                 new TutorDialogue(_model, _usage, _unitOfWork, new FakeClock()),
                 _model,
                 _usage,
+                new FakeTutorAccess(isAllowed),
                 _ears,
                 new ScriptedVoice(),
                 _talks,

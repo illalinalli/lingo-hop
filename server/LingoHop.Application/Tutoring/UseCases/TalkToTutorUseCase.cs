@@ -18,6 +18,7 @@ public sealed class TalkToTutorUseCase(
     TutorDialogue dialogue,
     ITutorModel model,
     ITutorUsage usage,
+    ITutorAccess access,
     ISpeechRecognizer recognizer,
     ISpeechSynthesizer synthesizer,
     ActiveTutorTalks talks,
@@ -40,6 +41,11 @@ public sealed class TalkToTutorUseCase(
         }
 
         var learner = await currentLearner.GetAsync(cancellationToken);
+
+        if (!access.IsAllowed(learner))
+        {
+            return Result.Failure(TutorErrors.NotOpenYet());
+        }
 
         // Claimed before the conversation is read, so nobody else changes it from here on.
         if (!talks.TryClaim(learner.Id))

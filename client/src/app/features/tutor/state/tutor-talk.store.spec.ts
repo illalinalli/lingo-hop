@@ -150,6 +150,21 @@ describe('TutorTalkStore', () => {
     expect(store.message()).toContain('15 minutes');
   });
 
+  it('ends when the screen is locked or the app is left, and says so', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(store.state()).toBe('idle');
+    expect(store.message()).toContain('left the app');
+    hidden.mockRestore();
+  });
+
+  it('goes on when the app comes back to the front', () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(store.state()).toBe('talking');
+  });
+
   it('reports what was heard before it ends', async () => {
     speak(1);
     phone.playedMs = 500;
