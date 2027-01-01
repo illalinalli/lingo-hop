@@ -4,5 +4,6 @@
     <Project Path="server/LingoHop.Application/LingoHop.Application.csproj" />
     <Project Path="server/LingoHop.Domain/LingoHop.Domain.csproj" />
     <Project Path="server/LingoHop.Infrastructure/LingoHop.Infrastructure.csproj" />
+    <Project Path="server/LingoHop.Tests/LingoHop.Tests.csproj" />
   </Folder>
 </Solution>

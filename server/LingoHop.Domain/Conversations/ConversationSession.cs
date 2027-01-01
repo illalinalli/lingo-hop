@@ -118,17 +118,19 @@ public sealed class ConversationSession : AggregateRoot
             Status == ConversationSessionStatus.Processing,
             "Only a conversation being transcribed can receive a transcript.");
 
-        _segments.Clear();
-        foreach (var line in lines)
-        {
-            _segments.Add(new TranscriptSegment(
+        // Built first, so a line that breaks a rule does not leave half a transcript behind.
+        var segments = lines
+            .Select(line => new TranscriptSegment(
                 Guid.CreateVersion7(),
                 Id,
                 line.SpeakerLabel,
                 line.Text,
                 line.StartMs,
-                line.EndMs));
-        }
+                line.EndMs))
+            .ToList();
+
+        _segments.Clear();
+        _segments.AddRange(segments);
 
         Status = ConversationSessionStatus.Ready;
     }

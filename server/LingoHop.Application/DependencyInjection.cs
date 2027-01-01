@@ -49,7 +49,7 @@ public static class DependencyInjection
         services.AddScoped<UploadConversationAudioUseCase>();
         services.AddScoped<CheckLiveConversationAccessUseCase>();
         services.AddScoped<TranscribeConversationLiveUseCase>();
-        services.AddSingleton<LiveConversationRegistry>();
+        services.AddSingleton<ActiveTranscriptionRegistry>();
 
         // Decks
         services.AddScoped<ListDecksUseCase>();

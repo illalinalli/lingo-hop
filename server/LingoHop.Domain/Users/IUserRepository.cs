@@ -27,4 +27,7 @@ public interface IUserRepository
         CancellationToken cancellationToken = default);
 
     void Add(User user);
+
+    /// <summary>Forgets a user that was added but could not be saved.</summary>
+    void Discard(User user);
 }

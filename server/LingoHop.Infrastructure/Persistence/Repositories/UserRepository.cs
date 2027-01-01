@@ -62,6 +62,8 @@ internal sealed class UserRepository(LingoHopDbContext context) : IUserRepositor
 
     public void Add(User user) => context.Users.Add(user);
 
+    public void Discard(User user) => context.Entry(user).State = EntityState.Detached;
+
     /// <summary>Makes LIKE wildcards typed by the learner match literally.</summary>
     private static string EscapeLike(string value) => value
         .Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
