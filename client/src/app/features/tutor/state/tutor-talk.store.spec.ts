@@ -13,9 +13,17 @@ import { TutorTalkStore } from './tutor-talk.store';
 /** What the fake phone has played, and whether it was told to fall silent. */
 const phone = { playedMs: 0, isDone: false, stops: 0, pieces: 0 };
 
+let speakInto: (chunk: Uint8Array) => void;
+
 const devices: TalkDevices = {
   areSupported: true,
-  microphone: () => ({ start: () => Promise.resolve(), stop: () => undefined }),
+  microphone: () => ({
+    start: (onChunk) => {
+      speakInto = onChunk;
+      return Promise.resolve();
+    },
+    stop: () => undefined,
+  }),
   player: () => ({
     get playedMs() {
       return phone.playedMs;
@@ -37,6 +45,7 @@ const devices: TalkDevices = {
 describe('TutorTalkStore', () => {
   let handlers: TutorTalkHandlers;
   let sent: TutorPlayback[];
+  let audio: Uint8Array[];
   let breakOff: (error: Error) => void;
   let store: TutorTalkStore;
   const second = new Uint8Array(48_000);
@@ -45,6 +54,7 @@ describe('TutorTalkStore', () => {
     vi.useFakeTimers();
     Object.assign(phone, { playedMs: 0, isDone: false, stops: 0, pieces: 0 });
     sent = [];
+    audio = [];
     const session = { id: 's1', topic: 'Food', lastTurnAtUtc: new Date(), turns: [] };
     TestBed.configureTestingModule({
       providers: [
@@ -61,7 +71,7 @@ describe('TutorTalkStore', () => {
               handlers = given;
               return Promise.resolve({
                 result: new Promise<void>((_, reject) => (breakOff = reject)),
-                sendAudio: () => undefined,
+                sendAudio: (chunk: Uint8Array) => audio.push(chunk),
                 sendPlayback: (playback: TutorPlayback) => sent.push(playback),
                 finish: () => Promise.resolve(),
                 abort: () => undefined,
@@ -111,6 +121,44 @@ describe('TutorTalkStore', () => {
     // Audio that was already on its way is not played.
     handlers.audio(1, second);
     expect(phone.pieces).toBe(2);
+  });
+
+  /** Whether the server hears the learner right now. */
+  function isHeard(): boolean {
+    speakInto(new Uint8Array([7, 7, 7, 7]));
+    const chunk = audio.at(-1)!;
+    expect(chunk.length).toBe(4);
+    return chunk.some((byte) => byte !== 0);
+  }
+
+  it('does not listen to the tutor from the speaker', () => {
+    expect(isHeard()).toBe(true);
+    handlers.phase('Thinking', 1);
+    expect(isHeard()).toBe(true);
+
+    speak(1);
+    expect(isHeard()).toBe(false);
+
+    handlers.replyEnded(1);
+    phone.isDone = true;
+    vi.advanceTimersByTime(200);
+    expect(isHeard()).toBe(false);
+    vi.advanceTimersByTime(250);
+    expect(isHeard()).toBe(true);
+  });
+
+  it('listens again soon after the button', () => {
+    speak(1);
+    store.interrupt();
+    expect(isHeard()).toBe(false);
+    vi.advanceTimersByTime(250);
+    expect(isHeard()).toBe(true);
+  });
+
+  it('listens all the time with headphones', () => {
+    store.useHeadphones(true);
+    speak(1);
+    expect(isHeard()).toBe(true);
   });
 
   it('can be interrupted with the button, once', () => {

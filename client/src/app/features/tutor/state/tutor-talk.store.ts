@@ -19,6 +19,12 @@ const PROGRESS_MS = 200;
 /** How long ending waits for the server to save the last words. */
 const FINISH_TIMEOUT_MS = 15_000;
 
+/**
+ * How long the room still carries the tutor's voice after the phone has played it. The learner
+ * is not heard for that long, so not longer than needed.
+ */
+const ECHO_MS = 250;
+
 /** Microphone audio kept while the connection opens: 5 s of 100 ms chunks. */
 const MAX_PENDING_CHUNKS = 50;
 
@@ -43,6 +49,7 @@ export class TutorTalkStore {
   private readonly hearingSignal = signal('');
   private readonly speakingSignal = signal('');
   private readonly timeLeftSignal = signal<number | null>(null);
+  private readonly headphonesSignal = signal(false);
   private readonly messageSignal = signal<string | null>(null);
   private readonly testPartsSignal = signal(false);
 
@@ -57,6 +64,8 @@ export class TutorTalkStore {
   private newest = 0;
   private sentences: { readonly text: string; readonly fromMs: number }[] = [];
   private receivedMs = 0;
+  /** Until when the microphone may still hear the end of an answer. */
+  private echoUntil = 0;
   /** Bumped by every start and cancel, so callbacks of an older run are ignored. */
   private run = 0;
 
@@ -70,6 +79,12 @@ export class TutorTalkStore {
   /** The sentence the tutor is saying right now. */
   readonly speaking = this.speakingSignal.asReadonly();
   readonly timeLeft = this.timeLeftSignal.asReadonly();
+  /**
+   * With headphones the learner can speak over the tutor. Without, the microphone would hear the
+   * tutor from the speaker and take it for the learner, so the two take turns. Off until the
+   * learner says so: that always works.
+   */
+  readonly hasHeadphones = this.headphonesSignal.asReadonly();
   /** Something the learner should know: an error, or why the conversation ended. */
   readonly message = this.messageSignal.asReadonly();
   readonly hasTestParts = this.testPartsSignal.asReadonly();
@@ -157,6 +172,10 @@ export class TutorTalkStore {
         this.messageSignal.set(describe(error));
       }
     }
+  }
+
+  useHeadphones(hasHeadphones: boolean): void {
+    this.headphonesSignal.set(hasHeadphones);
   }
 
   /** Stops the tutor's answer at once; only what was heard of it is kept. */
@@ -263,7 +282,7 @@ export class TutorTalkStore {
     }
 
     const playedMs = this.player.stop();
-    this.playing = 0;
+    this.endPlaying();
     this.speakingSignal.set('');
     this.connection?.sendPlayback({ reply, playedMs, isOver: true });
   }
@@ -278,7 +297,7 @@ export class TutorTalkStore {
     const isOver = player.isDone;
     this.connection?.sendPlayback({ reply: this.playing, playedMs, isOver });
     if (isOver) {
-      this.playing = 0;
+      this.endPlaying();
       return;
     }
 
@@ -286,9 +305,22 @@ export class TutorTalkStore {
     this.speakingSignal.set(sentence?.text ?? '');
   }
 
+  private endPlaying(): void {
+    if (this.receivedMs > 0) {
+      this.echoUntil = Date.now() + ECHO_MS;
+    }
+    this.playing = 0;
+  }
+
+  private get hearsTutor(): boolean {
+    const isPlaying = this.playing !== 0 && this.receivedMs > 0;
+    return !this.headphonesSignal() && (isPlaying || Date.now() < this.echoUntil);
+  }
+
   private forward(chunk: Uint8Array): void {
     if (this.connection) {
-      this.connection.sendAudio(chunk);
+      // Silence and not nothing: the recognizer tells the time by the audio it gets.
+      this.connection.sendAudio(this.hearsTutor ? new Uint8Array(chunk.length) : chunk);
     } else if (this.pending.length < MAX_PENDING_CHUNKS) {
       this.pending.push(chunk);
     }
@@ -320,6 +352,7 @@ export class TutorTalkStore {
     this.connection = undefined;
     this.pending = [];
     this.playing = 0;
+    this.echoUntil = 0;
     this.hearingSignal.set('');
     this.speakingSignal.set('');
     this.stateSignal.set('idle');

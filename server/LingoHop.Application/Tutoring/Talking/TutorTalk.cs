@@ -50,6 +50,9 @@ internal sealed class TutorTalk(
     private string _hearing = "";
     private long? _lastWordAt;
 
+    /// <summary>The learner's last words have no answer: it was stopped before any of it was heard.</summary>
+    private bool _isAnswerLost;
+
     private bool _ending;
     private bool _heardEverything;
     private int _correcting;
@@ -255,6 +258,13 @@ internal sealed class TutorTalk(
         if (string.IsNullOrWhiteSpace(text))
         {
             await listener.HearingAsync("");
+
+            // Stopped for a noise: without the answer both would wait for the other to speak.
+            if (_isAnswerLost && !_ending)
+            {
+                await StartReplyAsync(dialogue.AnswerAsync(session, learner, _talk.Token));
+            }
+
             return;
         }
 
@@ -279,6 +289,7 @@ internal sealed class TutorTalk(
 
     private async Task StartReplyAsync(IAsyncEnumerable<string> text, double? endOfTurnMs = null)
     {
+        _isAnswerLost = false;
         var reply = new SpokenReply(++_replyNumber, endOfTurnMs);
         var stop = CancellationTokenSource.CreateLinkedTokenSource(_talk.Token);
         _reply = reply;
@@ -327,6 +338,7 @@ internal sealed class TutorTalk(
             await listener.TurnAsync(turn.ToDto());
         }
 
+        _isAnswerLost = turn is null && reply.IsInterrupted;
         await SetPhaseAsync(TutorTalkPhase.Listening);
     }
 

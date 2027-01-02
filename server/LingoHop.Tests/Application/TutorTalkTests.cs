@@ -211,6 +211,23 @@ public sealed class TutorTalkTests
     }
 
     [Fact]
+    public async Task An_answer_lost_to_a_noise_is_given_again()
+    {
+        _model.Hold = new TaskCompletionSource();
+        var talk = TalkAsync();
+        _ears.Hear(new SpeechFinished("I like soup"));
+        _ears.Hear(new SpeechStarted());
+        _ears.Hear(new SpeechFinished(""));
+        _model.Hold.SetResult();
+        await _phone.SeesAsync("ended 2");
+        _phone.Plays(2, 1800, isOver: true);
+        _phone.HangUp();
+        await talk;
+
+        Assert.Equal(["Hi!", "I like soup", "Nice! Which one?"], Said);
+    }
+
+    [Fact]
     public async Task Corrections_arrive_beside_the_answer()
     {
         _model.Corrections = [new("I goed", "I went", "Irregular verb.", null)];

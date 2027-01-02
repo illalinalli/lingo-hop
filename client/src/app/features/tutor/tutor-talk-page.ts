@@ -20,7 +20,7 @@ import { TutorTalkStore } from './state/tutor-talk.store';
 const PHASES: Record<TutorPhase, { icon: string; title: string; note: string }> = {
   Listening: { icon: '👂', title: 'Listening', note: 'Your turn - speak English.' },
   Thinking: { icon: '💭', title: 'Thinking…', note: 'The tutor is getting an answer ready.' },
-  Speaking: { icon: '🗣️', title: 'Speaking', note: 'Just start talking to interrupt.' },
+  Speaking: { icon: '🗣️', title: 'Speaking', note: 'Listen. Press Interrupt to stop the tutor.' },
 };
 
 /** Talking with the tutor: one button to talk, whose turn it is, and what was said. */
@@ -44,7 +44,12 @@ export default class TutorTalkPage {
   protected readonly store = inject(TutorTalkStore);
   protected readonly topics = TOPIC_LABELS;
   protected readonly formatTimeLeft = formatTimeLeft;
-  protected readonly cue = computed(() => PHASES[this.store.phase()]);
+  protected readonly cue = computed(() => {
+    const phase = this.store.phase();
+    return phase === 'Speaking' && this.store.hasHeadphones()
+      ? { ...PHASES[phase], note: 'Just start talking to interrupt.' }
+      : PHASES[phase];
+  });
 
   constructor() {
     inject(ShellStore).setChrome('Talk', true, '/tutor');
@@ -73,6 +78,10 @@ export default class TutorTalkPage {
   protected interrupt(): void {
     this.telegram.tap();
     this.store.interrupt();
+  }
+
+  protected toggleHeadphones(event: Event): void {
+    this.store.useHeadphones((event.target as HTMLInputElement).checked);
   }
 
   protected stop(): void {
