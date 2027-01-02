@@ -106,6 +106,15 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<DeepgramVoiceOptions>()
+            .Bind(configuration.GetSection(DeepgramVoiceOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // The voice limits its own waiting, piece by piece.
+        services.AddHttpClient(nameof(DeepgramSpeechSynthesizer))
+            .ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
+
         services.AddOptions<ClaudeOptions>()
             .Bind(configuration.GetSection(ClaudeOptions.SectionName))
             .ValidateDataAnnotations()
@@ -136,9 +145,17 @@ public static class DependencyInjection
             ? ActivatorUtilities.CreateInstance<DeepgramSpeechRecognizer>(provider)
             : ActivatorUtilities.CreateInstance<FakeSpeechRecognizer>(provider);
 
-    /// <summary>Kokoro where its files are; otherwise the fake voice, which only works with UseFake.</summary>
+    /// <summary>
+    /// Deepgram where it was switched on, without falling back, so a missing key shows. Otherwise
+    /// Kokoro where its files are, or else the fake voice, which only works with UseFake.
+    /// </summary>
     private static ISpeechSynthesizer CreateVoice(IServiceProvider provider)
     {
+        if (provider.GetRequiredService<IOptions<DeepgramVoiceOptions>>().Value.Enabled)
+        {
+            return ActivatorUtilities.CreateInstance<DeepgramSpeechSynthesizer>(provider);
+        }
+
         var files = new KokoroModelFiles(provider.GetRequiredService<IOptions<KokoroOptions>>().Value.ModelPath);
         var missing = files.Missing();
         if (missing.Count == 0)

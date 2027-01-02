@@ -158,6 +158,11 @@ tar.exe -xf models/numbers.tar.bz2 -C models/kokoro --strip-components 1 english
 
 Voice, speed and processor threads are set in `Tutor:Kokoro`.
 
+A small server has no room for it. There the tutor can speak with
+[Deepgram Aura](https://developers.deepgram.com/docs/tts-models) instead. **This costs money for every
+character it says**, so it has its own switch, `Tutor:DeepgramVoice:Enabled`, and uses the Deepgram key
+from above. Then Kokoro is not loaded, and the tutor's words go to Deepgram as well.
+
 To really understand the learner it can listen with [Deepgram Flux](https://developers.deepgram.com/docs/flux/quickstart).
 **This costs money for every minute of a conversation**, also while nobody speaks, so it has its own
 switch and a saved key alone does not turn it on. With the key from above:
