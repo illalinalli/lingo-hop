@@ -345,6 +345,81 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                     b.ToTable("study_sessions", "lingohop");
                 });
 
+            modelBuilder.Entity("LingoHop.Domain.Tutoring.TutorSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset>("LastTurnAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_turn_at_utc");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("topic");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "LastTurnAtUtc")
+                        .HasDatabaseName("ix_tutor_sessions_owner_user_id_last_turn_at_utc");
+
+                    b.ToTable("tutor_sessions", "lingohop");
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Tutoring.TutorTurn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<DateTimeOffset>("SaidAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("said_at_utc");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Speaker")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("speaker");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<bool>("WasInterrupted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("was_interrupted");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tutor_turns_session_id_position");
+
+                    b.ToTable("tutor_turns", "lingohop");
+                });
+
             modelBuilder.Entity("LingoHop.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -358,6 +433,12 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                     b.Property<int>("DailyGoalCards")
                         .HasColumnType("integer")
                         .HasColumnName("daily_goal_cards");
+
+                    b.Property<string>("EnglishLevel")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("english_level");
 
                     b.Property<int>("Experience")
                         .HasColumnType("integer")
@@ -443,6 +524,36 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_users_telegram_id");
 
                     b.ToTable("users", "lingohop");
+                });
+
+            modelBuilder.Entity("LingoHop.Infrastructure.Tutoring.TutorUsageDay", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("seconds");
+
+                    b.HasKey("UserId", "Day");
+
+                    b.HasIndex("Day")
+                        .HasDatabaseName("ix_tutor_usage_day");
+
+                    b.ToTable("tutor_usage", "lingohop");
                 });
 
             modelBuilder.Entity("LingoHop.Domain.Conversations.ConversationSession", b =>
@@ -535,6 +646,65 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LingoHop.Domain.Tutoring.TutorSession", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Tutoring.TutorTurn", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Tutoring.TutorSession", null)
+                        .WithMany("Turns")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("LingoHop.Domain.Tutoring.TutorCorrection", "Corrections", b1 =>
+                        {
+                            b1.Property<Guid>("TutorTurnId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Corrected")
+                                .IsRequired();
+
+                            b1.Property<string>("Explanation")
+                                .IsRequired();
+
+                            b1.Property<string>("ExplanationRussian");
+
+                            b1.Property<string>("Original")
+                                .IsRequired();
+
+                            b1.HasKey("TutorTurnId", "__synthesizedOrdinal");
+
+                            b1.ToTable("tutor_turns", "lingohop");
+
+                            b1
+                                .ToJson("corrections")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TutorTurnId");
+                        });
+
+                    b.Navigation("Corrections");
+                });
+
+            modelBuilder.Entity("LingoHop.Infrastructure.Tutoring.TutorUsageDay", b =>
+                {
+                    b.HasOne("LingoHop.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LingoHop.Domain.Conversations.ConversationSession", b =>
                 {
                     b.Navigation("Participants");
@@ -550,6 +720,11 @@ namespace LingoHop.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("LingoHop.Domain.Study.StudySession", b =>
                 {
                     b.Navigation("Cards");
+                });
+
+            modelBuilder.Entity("LingoHop.Domain.Tutoring.TutorSession", b =>
+                {
+                    b.Navigation("Turns");
                 });
 #pragma warning restore 612, 618
         }

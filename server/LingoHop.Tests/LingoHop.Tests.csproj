@@ -15,6 +15,11 @@
     <ProjectReference Include="..\LingoHop.Infrastructure\LingoHop.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- A real web server on this computer stands in for Deepgram. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.runner.visualstudio" />

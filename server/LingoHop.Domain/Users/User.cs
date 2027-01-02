@@ -12,6 +12,9 @@ public sealed class User : AggregateRoot
     /// <summary>Cards per day the mini app asks for out of the box.</summary>
     public const int DefaultDailyGoalCards = 10;
 
+    /// <summary>Level assumed until the learner picks theirs.</summary>
+    public const EnglishLevel DefaultEnglishLevel = EnglishLevel.A2;
+
     private User(
         Guid id,
         TelegramUserId telegramId,
@@ -25,6 +28,7 @@ public sealed class User : AggregateRoot
         Streak = StudyStreak.None();
         DailyProgress = DailyProgress.None();
         DailyGoalCards = DefaultDailyGoalCards;
+        EnglishLevel = DefaultEnglishLevel;
         CreatedAtUtc = createdAtUtc;
     }
 
@@ -49,6 +53,9 @@ public sealed class User : AggregateRoot
     public DailyProgress DailyProgress { get; private set; }
 
     public int DailyGoalCards { get; private set; }
+
+    /// <summary>The level the tutor speaks at.</summary>
+    public EnglishLevel EnglishLevel { get; private set; }
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -94,6 +101,12 @@ public sealed class User : AggregateRoot
 
         // Lowering the goal can settle it there and then, so waiting XP must not get stuck.
         CollectPendingExperienceIfGoalMet(today);
+    }
+
+    public void ChangeEnglishLevel(EnglishLevel level)
+    {
+        DomainException.Require(Enum.IsDefined(level), "Unknown English level.");
+        EnglishLevel = level;
     }
 
     /// <summary>

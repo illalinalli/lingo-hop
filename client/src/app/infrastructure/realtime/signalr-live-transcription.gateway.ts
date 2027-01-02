@@ -9,9 +9,7 @@ import {
 } from '../../domain/ports/live-transcription.gateway';
 import { LiveInterimDto, LiveUtteranceDto } from '../dto/api.dto';
 import { apiRoutes } from '../http/api-routes';
-
-/** After a failed call, how long to wait for the close message that says why. */
-const CLOSE_REASON_WAIT_MS = 1000;
+import { CLOSE_REASON_WAIT_MS, delay, serverMessage, toBase64 } from './signalr-helpers';
 
 /**
  * SignalR adapter for {@link LiveTranscriptionGateway}: connects to the API's live-conversation
@@ -123,28 +121,4 @@ class SignalRLiveSession implements LiveTranscriptionSession {
     this.finished = true;
     void this.connection.stop();
   }
-}
-
-/**
- * The message of a `HubException` thrown on the server, which SignalR passes on as
- * "... HubException: <message>". Anything else is not meant for the learner.
- */
-function serverMessage(error: unknown): string | null {
-  const text = error instanceof Error ? error.message : '';
-  const marker = 'HubException: ';
-  const at = text.indexOf(marker);
-  return at >= 0 ? text.slice(at + marker.length).trim() || null : null;
-}
-
-/** The JSON hub protocol carries `byte[]` as base64. */
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

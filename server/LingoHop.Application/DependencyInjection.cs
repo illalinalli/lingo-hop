@@ -8,6 +8,8 @@ using LingoHop.Application.Friends.UseCases;
 using LingoHop.Application.Study;
 using LingoHop.Application.Study.EventHandlers;
 using LingoHop.Application.Study.UseCases;
+using LingoHop.Application.Tutoring;
+using LingoHop.Application.Tutoring.UseCases;
 using LingoHop.Application.Users;
 using LingoHop.Application.Users.UseCases;
 using LingoHop.Domain.Decks.Events;
@@ -30,6 +32,7 @@ public static class DependencyInjection
         // Users
         services.AddScoped<GetLearnerProfileUseCase>();
         services.AddScoped<UpdateDailyGoalUseCase>();
+        services.AddScoped<UpdateEnglishLevelUseCase>();
 
         // Friends
         services.AddScoped<SearchUsersUseCase>();
@@ -50,6 +53,16 @@ public static class DependencyInjection
         services.AddScoped<CheckLiveConversationAccessUseCase>();
         services.AddScoped<TranscribeConversationLiveUseCase>();
         services.AddSingleton<ActiveTranscriptionRegistry>();
+
+        // Tutor
+        services.AddScoped<GetTutorStatusUseCase>();
+        services.AddScoped<ListTutorSessionsUseCase>();
+        services.AddScoped<StartTutorSessionUseCase>();
+        services.AddScoped<GetTutorSessionUseCase>();
+        services.AddScoped<DeleteTutorSessionUseCase>();
+        services.AddScoped<TalkToTutorUseCase>();
+        services.AddScoped<TutorDialogue>();
+        services.AddSingleton<ActiveTutorTalks>();
 
         // Decks
         services.AddScoped<ListDecksUseCase>();

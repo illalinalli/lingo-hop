@@ -23,6 +23,7 @@ internal static class LearnerProfileMapper
         Streak = user.Streak.CurrentOn(today),
         LongestStreak = user.Streak.Longest,
         DailyGoalCards = user.DailyGoalCards,
+        EnglishLevel = user.EnglishLevel.ToString(),
         CardsReviewedToday = user.DailyProgress.CardsReviewedOn(today),
         DailyGoalCompleted = user.IsDailyGoalCompletedOn(today),
         PendingExperience = user.PendingExperienceOn(today),

@@ -7,6 +7,7 @@ using LingoHop.Application.Abstractions.Security;
 using LingoHop.Infrastructure;
 using LingoHop.Infrastructure.Persistence;
 using LingoHop.Infrastructure.Telegram;
+using LingoHop.Infrastructure.Tutoring;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.SignalR;
@@ -112,6 +113,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<LiveConversationHub>(LiveConversationHub.Path);
+app.MapHub<TutorTalkHub>(TutorTalkHub.Path);
 
 // Liveness: the process is up.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
@@ -169,6 +171,11 @@ static void EnsureProductionIsLockedDown(WebApplication app)
     {
         throw new InvalidOperationException(
             "Telegram:AllowDevelopmentFallback must be false outside Development - it accepts unsigned requests.");
+    }
+
+    if (app.Services.GetRequiredService<IOptions<TutorOptions>>().Value.UseFake)
+    {
+        throw new InvalidOperationException("Tutor:UseFake must be false outside Development.");
     }
 
     if (!telegram.HasBotToken)

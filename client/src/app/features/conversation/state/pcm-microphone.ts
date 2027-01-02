@@ -3,8 +3,8 @@ import { describeMicrophoneError } from './audio-recorder';
 /** The audio live transcription takes: 16 kHz, 16-bit little-endian PCM, mono. */
 export const LIVE_SAMPLE_RATE = 16_000;
 
-/** About 100 ms per chunk - within what Deepgram suggests for streaming (20-250 ms). */
-const CHUNK_SAMPLES = LIVE_SAMPLE_RATE / 10;
+/** Within what Deepgram suggests for streaming transcription (20-250 ms). */
+const DEFAULT_CHUNK_MS = 100;
 
 /**
  * Echo cancellation on, so a tutor's voice played from the speaker later is not transcribed as
@@ -39,6 +39,11 @@ export class PcmMicrophone {
   private stream: MediaStream | undefined;
   private nodes: AudioNode[] = [];
   private stopped = false;
+  private readonly chunkSamples: number;
+
+  constructor(chunkMs = DEFAULT_CHUNK_MS) {
+    this.chunkSamples = (LIVE_SAMPLE_RATE * chunkMs) / 1000;
+  }
 
   static get isSupported(): boolean {
     return (
@@ -114,7 +119,7 @@ export class PcmMicrophone {
         numberOfInputs: 1,
         numberOfOutputs: 1,
         outputChannelCount: [1],
-        processorOptions: { targetSampleRate: LIVE_SAMPLE_RATE, chunkSamples: CHUNK_SAMPLES },
+        processorOptions: { targetSampleRate: LIVE_SAMPLE_RATE, chunkSamples: this.chunkSamples },
       });
       node.port.onmessage = (event: MessageEvent<ArrayBuffer>) =>
         onChunk(new Uint8Array(event.data));
@@ -133,7 +138,7 @@ export class PcmMicrophone {
     const downsampler = new PcmDownsampler(
       context.sampleRate,
       LIVE_SAMPLE_RATE,
-      CHUNK_SAMPLES,
+      this.chunkSamples,
       onChunk,
     );
     processor.onaudioprocess = (event) => downsampler.push(event.inputBuffer.getChannelData(0));

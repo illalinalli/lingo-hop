@@ -45,6 +45,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/conversation/conversation.routes'),
       },
       {
+        path: 'tutor',
+        loadChildren: () => import('./features/tutor/tutor.routes'),
+      },
+      {
         path: 'profile',
         title: 'Your progress · LingoHop',
         loadComponent: () => import('./features/profile/profile-page'),

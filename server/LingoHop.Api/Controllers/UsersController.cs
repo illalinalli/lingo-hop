@@ -12,6 +12,7 @@ namespace LingoHop.Api.Controllers;
 public sealed class UsersController(
     GetLearnerProfileUseCase getLearnerProfile,
     UpdateDailyGoalUseCase updateDailyGoal,
+    UpdateEnglishLevelUseCase updateEnglishLevel,
     SearchUsersUseCase searchUsers) : ApiControllerBase
 {
     /// <summary>
@@ -44,4 +45,13 @@ public sealed class UsersController(
         UpdateDailyGoalCommand command,
         CancellationToken cancellationToken) =>
         Respond(await updateDailyGoal.ExecuteAsync(command, cancellationToken));
+
+    /// <summary>Changes the English level the tutor speaks at, <c>A1</c> to <c>C2</c>.</summary>
+    [HttpPut("me/english-level")]
+    [ProducesResponseType<LearnerProfileDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<LearnerProfileDto>> UpdateEnglishLevel(
+        UpdateEnglishLevelCommand command,
+        CancellationToken cancellationToken) =>
+        Respond(await updateEnglishLevel.ExecuteAsync(command, cancellationToken));
 }
